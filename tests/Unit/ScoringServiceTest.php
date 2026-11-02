@@ -19,7 +19,7 @@ class ScoringServiceTest extends TestCase
         $user = User::where('email', 'student@itats.ac.id')->firstOrFail();
         $career = Career::where('slug', 'fullstack-web-developer')->firstOrFail();
 
-        $scoringService = new ScoringService();
+        $scoringService = new ScoringService;
         $results = $scoringService->calculateGap($user, $career);
 
         $this->assertNotEmpty($results);

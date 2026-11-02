@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreCompetencyRequest extends FormRequest
 {
@@ -15,8 +16,8 @@ class StoreCompetencyRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'domain' => ['required', 'string'],
-            'description' => ['required', 'string'],
+            'domain' => ['required', 'string', Rule::in(['Technical', 'SoftSkill', 'Management', 'Tooling'])],
+            'description' => ['required', 'string', 'max:5000'],
         ];
     }
 }

@@ -207,4 +207,52 @@ class AuthorizationTest extends TestCase
         // Assert no snapshot was created
         $this->assertEquals(0, $student->reassessments()->count());
     }
+
+    public function test_admin_creates_career_with_duplicate_name_generates_unique_slug(): void
+    {
+        $admin = User::where('email', 'admin@itats.ac.id')->firstOrFail();
+        $this->actingAs($admin);
+
+        $response1 = $this->post('/admin/careers', [
+            'name' => 'Data Science Engineer',
+            'description' => 'Big data analytics',
+            'status' => 'published',
+        ]);
+        $response1->assertRedirect('/admin/careers');
+
+        $response2 = $this->post('/admin/careers', [
+            'name' => 'Data Science Engineer',
+            'description' => 'Duplicate title career',
+            'status' => 'published',
+        ]);
+        $response2->assertRedirect('/admin/careers');
+
+        $this->assertDatabaseHas('careers', ['slug' => 'data-science-engineer']);
+        $this->assertDatabaseHas('careers', ['slug' => 'data-science-engineer-1']);
+    }
+
+    public function test_admin_cannot_create_career_with_invalid_status(): void
+    {
+        $admin = User::where('email', 'admin@itats.ac.id')->firstOrFail();
+        $this->actingAs($admin);
+
+        $response = $this->post('/admin/careers', [
+            'name' => 'Invalid Status Career',
+            'description' => 'Testing invalid status',
+            'status' => 'invalid_status_xyz',
+        ]);
+
+        $response->assertSessionHasErrors(['status']);
+    }
+
+    public function test_forbidden_request_renders_custom_403_page(): void
+    {
+        $student = User::where('email', 'student@itats.ac.id')->firstOrFail();
+        $this->actingAs($student);
+
+        $response = $this->get('/admin/careers');
+        $response->assertStatus(403);
+        $response->assertSee('Galat 403');
+        $response->assertSee('Akses Halaman Dibatasi');
+    }
 }

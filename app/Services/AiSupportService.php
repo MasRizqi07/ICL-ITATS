@@ -13,7 +13,7 @@ class AiSupportService
     public function generateSuggestions(User $user, string $competencyName, float $gap): array
     {
         $compLower = strtolower($competencyName);
-        $contextualAdvice = "";
+        $contextualAdvice = '';
 
         if (str_contains($compLower, 'data') || str_contains($compLower, 'sql') || str_contains($compLower, 'postgres')) {
             $contextualAdvice = "• Pelajari perancangan schema normalisasi & indexing performa tinggi pada PostgreSQL/MySQL.\n• Bangun proyek analisis data nyata atau query optimizer benchmark.";
@@ -28,14 +28,14 @@ class AiSupportService
         }
 
         $output = "Rekomendasi Rencana Pengembangan Mandiri (AI Learning Advisor):\n"
-            . "--------------------------------------------------------\n"
-            . "Target Kompetensi: {$competencyName} (Kesenjangan Level: +{$gap})\n\n"
-            . "Langkah Aksi Rekomendasi:\n"
-            . "1. Pendalaman Materi Teori & Fundamental:\n   {$contextualAdvice}\n"
-            . "2. Implementasi Proyek Portofolio:\n   • Selesaikan minimal 1 proyek praktis yang mendemonstrasikan penguasaan {$competencyName}.\n"
-            . "3. Verifikasi Bukti Kompetensi:\n   • Unggah repositori Git, sertifikat, atau dokumen laporan proyek ke menu 'Tambah Bukti' di ICL ITATS agar ditinjau oleh Career Reviewer.\n"
-            . "--------------------------------------------------------\n"
-            . "Estimasi Waktu Penyelesaian Gap: " . max(2, ceil($gap * 4)) . " Minggu (4-6 jam/minggu).";
+            ."--------------------------------------------------------\n"
+            ."Target Kompetensi: {$competencyName} (Kesenjangan Level: +{$gap})\n\n"
+            ."Langkah Aksi Rekomendasi:\n"
+            ."1. Pendalaman Materi Teori & Fundamental:\n   {$contextualAdvice}\n"
+            ."2. Implementasi Proyek Portofolio:\n   • Selesaikan minimal 1 proyek praktis yang mendemonstrasikan penguasaan {$competencyName}.\n"
+            ."3. Verifikasi Bukti Kompetensi:\n   • Unggah repositori Git, sertifikat, atau dokumen laporan proyek ke menu 'Tambah Bukti' di ICL ITATS agar ditinjau oleh Career Reviewer.\n"
+            ."--------------------------------------------------------\n"
+            .'Estimasi Waktu Penyelesaian Gap: '.max(2, ceil($gap * 4)).' Minggu (4-6 jam/minggu).';
 
         $generation = AiGeneration::create([
             'user_id' => $user->id,

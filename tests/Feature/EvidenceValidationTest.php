@@ -206,6 +206,24 @@ class EvidenceValidationTest extends TestCase
         $response->assertSessionHasErrors(['competency_ids']);
     }
 
+    public function test_unsafe_url_protocol_is_rejected(): void
+    {
+        $student = User::where('email', 'student@itats.ac.id')->firstOrFail();
+        $this->actingAs($student);
+
+        $comp = Competency::firstOrFail();
+
+        $response = $this->post('/evidence', [
+            'title' => 'Malicious Javascript Link',
+            'type' => 'project',
+            'description' => 'Unsafe URL payload',
+            'source_url' => 'javascript:alert(1)',
+            'competency_ids' => [$comp->id],
+        ]);
+
+        $response->assertSessionHasErrors(['source_url']);
+    }
+
     public function test_owner_can_download_private_file(): void
     {
         Storage::fake('local');

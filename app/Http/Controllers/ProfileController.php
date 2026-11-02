@@ -10,6 +10,7 @@ class ProfileController extends Controller
     public function show()
     {
         $user = Auth::user();
+
         return view('pages.profile.show', compact('user'));
     }
 
@@ -17,10 +18,10 @@ class ProfileController extends Controller
     {
         $user = Auth::user();
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'program' => 'nullable|string|max:255',
-            'semester' => 'nullable|integer',
-            'bio' => 'nullable|string',
+            'name' => ['required', 'string', 'max:255'],
+            'program' => ['nullable', 'string', 'max:255'],
+            'semester' => ['nullable', 'integer', 'min:1', 'max:14'],
+            'bio' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $user->update($validated);

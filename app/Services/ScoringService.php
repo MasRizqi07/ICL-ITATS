@@ -21,7 +21,7 @@ class ScoringService
 
         foreach ($career->competencies as $competency) {
             $requiredLevel = (float) $competency->pivot->required_level;
-            
+
             // Base score from assessment attempt if available
             $assessmentScore = 0.0;
             if ($latestAttempt) {
@@ -52,7 +52,7 @@ class ScoringService
             }
 
             $currentLevel = min(5.0, round($assessmentScore + $evidenceBonus, 2));
-            if ($currentLevel == 0 && $evidenceCount == 0 && !$latestAttempt) {
+            if ($currentLevel == 0 && $evidenceCount == 0 && ! $latestAttempt) {
                 $status = 'belum_dinilai';
             } elseif ($hasVerified && $currentLevel >= $requiredLevel) {
                 $status = 'terverifikasi';
@@ -93,6 +93,7 @@ class ScoringService
         if ($status === 'belum_dinilai') {
             return "Belum ada asesmen atau bukti kemampuan yang disubmit untuk kompetensi $name.";
         }
+
         return "Terdapat selisih $gap tingkat ($curr dari $req). Memerlukan aktivitas belajar tambahan dan pengunggahan bukti baru.";
     }
 }

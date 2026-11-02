@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Assessment;
 use App\Models\AssessmentAttempt;
-use App\Models\AssessmentItem;
 use App\Models\Career;
 use App\Models\Competency;
 use App\Models\User;
@@ -51,7 +50,7 @@ class AssessmentValidationTest extends TestCase
             'scores' => [$comp->id => -1.0],
         ]);
 
-        $response->assertSessionHasErrors(['scores.' . $comp->id]);
+        $response->assertSessionHasErrors(['scores.'.$comp->id]);
     }
 
     public function test_score_above_five_rejected(): void
@@ -64,7 +63,7 @@ class AssessmentValidationTest extends TestCase
             'scores' => [$comp->id => 5.5],
         ]);
 
-        $response->assertSessionHasErrors(['scores.' . $comp->id]);
+        $response->assertSessionHasErrors(['scores.'.$comp->id]);
     }
 
     public function test_empty_assessment_scores_rejected(): void

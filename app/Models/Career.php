@@ -32,8 +32,8 @@ class Career extends Model
     public function competencies()
     {
         return $this->belongsToMany(Competency::class, 'career_competencies')
-                    ->withPivot(['required_level', 'priority', 'weight', 'rule_version', 'source_notes'])
-                    ->withTimestamps();
+            ->withPivot(['required_level', 'priority', 'weight', 'rule_version', 'source_notes'])
+            ->withTimestamps();
     }
 
     public function assessments()

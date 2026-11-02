@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Career;
 use App\Services\ScoringService;
 use App\Traits\ResolvesCareer;
 use Illuminate\Http\Request;
@@ -12,9 +11,7 @@ class GapAnalysisController extends Controller
 {
     use ResolvesCareer;
 
-    public function __construct(protected ScoringService $scoringService)
-    {
-    }
+    public function __construct(protected ScoringService $scoringService) {}
 
     public function index(Request $request)
     {

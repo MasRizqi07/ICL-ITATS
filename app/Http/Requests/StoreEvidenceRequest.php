@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-
 use Illuminate\Validation\Rule;
 
 class StoreEvidenceRequest extends FormRequest
@@ -19,7 +18,7 @@ class StoreEvidenceRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'type' => ['required', 'string', Rule::in(['project', 'portfolio', 'test', 'certificate', 'reflection', 'other'])],
             'description' => ['required', 'string', 'max:5000'],
-            'source_url' => ['nullable', 'url', 'max:2048', 'required_without:evidence_file'],
+            'source_url' => ['nullable', 'url:http,https', 'max:2048', 'required_without:evidence_file'],
             'evidence_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,zip', 'max:10240', 'required_without:source_url'],
             'obtained_at' => ['nullable', 'date'],
             'competency_ids' => ['required', 'array', 'min:1'],

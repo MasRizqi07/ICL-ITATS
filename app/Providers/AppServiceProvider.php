@@ -22,23 +22,32 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        View::composer('*', function ($view) {
+        View::composer(['layouts.app', 'layouts.guest', 'pages.*'], function ($view) {
+            $req = request();
             $currentCareer = null;
-            try {
-                if (request()->filled('career')) {
-                    $currentCareer = Career::where('slug', request()->query('career'))->first();
+
+            if ($req && $req->attributes->has('resolved_current_career')) {
+                $currentCareer = $req->attributes->get('resolved_current_career');
+            } else {
+                try {
+                    if ($req && $req->filled('career')) {
+                        $currentCareer = Career::where('slug', $req->query('career'))->first();
+                    }
+                    if (! $currentCareer && Auth::check() && Auth::user()->target_career_id) {
+                        $currentCareer = Career::find(Auth::user()->target_career_id);
+                    }
+                    if (! $currentCareer && session('selected_career_slug')) {
+                        $currentCareer = Career::where('slug', session('selected_career_slug'))->first();
+                    }
+                    if (! $currentCareer) {
+                        $currentCareer = Career::where('status', 'published')->first();
+                    }
+                    if ($currentCareer && $req) {
+                        $req->attributes->set('resolved_current_career', $currentCareer);
+                    }
+                } catch (\Throwable $e) {
+                    $currentCareer = null;
                 }
-                if (! $currentCareer && Auth::check() && Auth::user()->target_career_id) {
-                    $currentCareer = Career::find(Auth::user()->target_career_id);
-                }
-                if (! $currentCareer && session('selected_career_slug')) {
-                    $currentCareer = Career::where('slug', session('selected_career_slug'))->first();
-                }
-                if (! $currentCareer) {
-                    $currentCareer = Career::where('status', 'published')->first();
-                }
-            } catch (\Throwable $e) {
-                $currentCareer = null;
             }
 
             $view->with('currentCareer', $currentCareer);

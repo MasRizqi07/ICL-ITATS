@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Assessment;
 use App\Models\Career;
 use App\Models\Competency;
-use App\Models\DevelopmentPlan;
 use App\Models\Evidence;
 use App\Models\Reassessment;
 use App\Models\User;

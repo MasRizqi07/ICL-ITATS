@@ -15,9 +15,7 @@ class DashboardController extends Controller
 {
     use ResolvesCareer;
 
-    public function __construct(protected ScoringService $scoringService)
-    {
-    }
+    public function __construct(protected ScoringService $scoringService) {}
 
     public function index()
     {
@@ -27,6 +25,7 @@ class DashboardController extends Controller
         if ($user->isReviewer()) {
             $pendingEvidence = Evidence::where('validation_status', 'pending')->with('user', 'competencies')->latest()->get();
             $verifiedCount = Evidence::where('validation_status', 'verified')->count();
+
             return view('pages.reviewer.dashboard', compact('user', 'pendingEvidence', 'verifiedCount'));
         }
 
@@ -49,9 +48,9 @@ class DashboardController extends Controller
 
         // Student Dashboard
         $career = $this->getCurrentCareer();
-        $career->load('competencies');
+        $career?->load('competencies');
         $gaps = $career ? $this->scoringService->calculateGap($user, $career) : [];
-        
+
         $verifiedEvidence = $user->evidence()->where('validation_status', 'verified')->count();
         $pendingEvidence = $user->evidence()->where('validation_status', 'pending')->count();
         $latestReassessment = Reassessment::where('user_id', $user->id)->with('snapshots.competency')->latest()->first();

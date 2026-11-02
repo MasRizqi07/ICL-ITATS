@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreCareerRequest extends FormRequest
 {
@@ -15,8 +16,8 @@ class StoreCareerRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'description' => ['required', 'string'],
-            'status' => ['required', 'string'],
+            'description' => ['required', 'string', 'max:5000'],
+            'status' => ['required', 'string', Rule::in(['draft', 'published', 'archived'])],
         ];
     }
 }

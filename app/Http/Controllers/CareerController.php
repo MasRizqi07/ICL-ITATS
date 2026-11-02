@@ -12,13 +12,12 @@ class CareerController extends Controller
 {
     use ResolvesCareer;
 
-    public function __construct(protected ScoringService $scoringService)
-    {
-    }
+    public function __construct(protected ScoringService $scoringService) {}
 
     public function index()
     {
         $careers = Career::where('status', 'published')->withCount('competencies')->get();
+
         return view('pages.career.index', compact('careers'));
     }
 
@@ -39,8 +38,8 @@ class CareerController extends Controller
     {
         $user = Auth::user();
         $career = $this->getCurrentCareer();
-        $career->load('competencies');
-        $gaps = $this->scoringService->calculateGap($user, $career);
+        $career?->load('competencies');
+        $gaps = $career ? $this->scoringService->calculateGap($user, $career) : [];
 
         return view('pages.competency.map', compact('career', 'gaps'));
     }
@@ -48,6 +47,7 @@ class CareerController extends Controller
     public function competencyDetail(string $slug)
     {
         $competency = Competency::where('slug', $slug)->with('evidence', 'careers')->firstOrFail();
+
         return view('pages.competency.detail', compact('competency'));
     }
 }

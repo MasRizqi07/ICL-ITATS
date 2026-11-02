@@ -84,11 +84,16 @@ Jalankan seluruh test suite terotomatisasi (PHPUnit Feature & Unit Tests):
 php artisan test
 ```
 
-Test suite mencakup 45 pengujian terotomatisasi yang memverifikasi:
+Test suite mencakup 58 pengujian terotomatisasi (183 assertions) yang memverifikasi:
 - Otorisasi rute multi-role dan pencegahan self-review oleh reviewer.
 - Validasi instrumen asesmen, kelengkapan jawaban, dan dynamic `max_score`.
 - Validasi berkas bukti (`required_without` antara URL dan file upload max 10MB) serta otorisasi unduh berkas privat.
+- Validasi keamanan protokol tautan (`url:http,https` untuk pencegahan exploit protokol berbahaya).
+- Halaman rincian kompetensi interaktif (`/kompetensi/{slug}`) dan matriks pemetaan karier.
+- Siklus hidup rencana pengembangan diri (Development Plan, Activities status tracking, dan integrasi AI Advisory).
+- Pencegahan benturan slug otomatis (*slug collision protection*) pada data karier dan kurikulum.
 - Alur transaksi atomic DB dan pembentukan *reassessment snapshot history*.
+- Tampilan responsif dan halaman galat kustom terstandardisasi (403, 404, 500).
 - Regression journey end-to-end dari mahasiswa hingga dosen reviewer.
 
 ---

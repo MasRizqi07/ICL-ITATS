@@ -11,6 +11,7 @@ class NotificationController extends Controller
     {
         $user = Auth::user();
         $feedbacks = Feedback::where('student_id', $user->id)->with('reviewer', 'evidence')->latest()->get();
+
         return view('pages.notifications.index', compact('user', 'feedbacks'));
     }
 }

@@ -120,6 +120,8 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        $student->update(['target_career_id' => $career1->id]);
+
         $career2 = Career::firstOrCreate(
             ['slug' => 'devops-cloud-engineer'],
             [

@@ -31,7 +31,7 @@ Route::get('/help', [SupportController::class, 'help'])->name('help');
 Route::get('/support', [SupportController::class, 'contact'])->name('support');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.post');
 Route::get('/login/quick/{role}', [AuthController::class, 'quickLogin'])->name('login.quick');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -63,7 +63,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/development-plans', [DevelopmentPlanController::class, 'index'])->name('development-plans.index');
         Route::post('/development-plans/activities', [DevelopmentPlanController::class, 'storeActivity'])->name('development-plans.activities.store');
         Route::put('/development-plans/activities/{id}', [DevelopmentPlanController::class, 'updateActivityStatus'])->name('development-plans.activities.update');
-        Route::post('/development-plans/ai-suggest', [DevelopmentPlanController::class, 'aiSuggest'])->name('development-plans.ai-suggest');
+        Route::post('/development-plans/ai-suggest', [DevelopmentPlanController::class, 'aiSuggest'])->middleware('throttle:30,1')->name('development-plans.ai-suggest');
 
         Route::get('/reassessments', [ReassessmentController::class, 'index'])->name('reassessments.index');
         Route::post('/reassessments/trigger', [ReassessmentController::class, 'trigger'])->name('reassessments.trigger');

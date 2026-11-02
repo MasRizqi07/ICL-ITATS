@@ -19,7 +19,7 @@ class CareerSelectionTest extends TestCase
         $this->actingAs($student);
 
         // Get second career from seeder or create a new one
-        $career = Career::where('slug', '!=', 'fullstack-web-developer')->first() 
+        $career = Career::where('slug', '!=', 'fullstack-web-developer')->first()
             ?? Career::create([
                 'name' => 'DevOps Engineer',
                 'slug' => 'devops-engineer',

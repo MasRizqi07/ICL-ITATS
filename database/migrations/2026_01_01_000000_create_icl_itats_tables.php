@@ -74,10 +74,12 @@ return new class extends Migration
             $table->string('source_url')->nullable();
             $table->string('storage_key')->nullable();
             $table->date('obtained_at')->nullable();
-            $table->string('validation_status')->default('pending'); // draft, pending, verified, needs_revision
+            $table->string('validation_status')->default('pending')->index(); // draft, pending, verified, needs_revision
             $table->foreignUuid('reviewer_id')->nullable()->constrained('users')->nullOnDelete();
             $table->text('reviewer_note')->nullable();
             $table->timestamps();
+
+            $table->index(['user_id', 'validation_status']);
         });
 
         // 6. evidence_competencies
@@ -121,6 +123,8 @@ return new class extends Migration
             $table->string('status')->default('completed');
             $table->timestamp('submitted_at')->nullable();
             $table->timestamps();
+
+            $table->index(['user_id', 'career_id']);
         });
 
         // 10. assessment_results
@@ -141,6 +145,9 @@ return new class extends Migration
             $table->foreignUuid('career_id')->constrained('careers')->onDelete('cascade');
             $table->string('status')->default('active'); // active, paused, completed, archived
             $table->timestamps();
+
+            $table->index(['user_id', 'career_id']);
+            $table->index(['user_id', 'status']);
         });
 
         // 12. development_activities
@@ -177,6 +184,8 @@ return new class extends Migration
             $table->string('status')->default('completed');
             $table->timestamp('completed_at')->nullable();
             $table->timestamps();
+
+            $table->index(['user_id', 'career_id']);
         });
 
         // 15. competency_snapshots
@@ -202,6 +211,8 @@ return new class extends Migration
             $table->foreignUuid('competency_id')->nullable()->constrained('competencies')->nullOnDelete();
             $table->text('body');
             $table->timestamps();
+
+            $table->index('student_id');
         });
 
         // 17. ai_generations

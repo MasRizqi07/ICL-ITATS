@@ -37,7 +37,7 @@ class Evidence extends Model
     public function competencies()
     {
         return $this->belongsToMany(Competency::class, 'evidence_competencies')
-                    ->withPivot(['relevance', 'note']);
+            ->withPivot(['relevance', 'note']);
     }
 
     public function activities()

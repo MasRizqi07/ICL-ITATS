@@ -7,15 +7,12 @@ use App\Models\Career;
 use App\Models\Evidence;
 use App\Models\Feedback;
 use App\Services\ReassessmentService;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
 class ReviewerController extends Controller
 {
-    public function __construct(protected ReassessmentService $reassessmentService)
-    {
-    }
+    public function __construct(protected ReassessmentService $reassessmentService) {}
 
     public function index()
     {
@@ -30,6 +27,7 @@ class ReviewerController extends Controller
     public function showEvidence(string $id)
     {
         $evidence = Evidence::with('user', 'competencies')->findOrFail($id);
+
         return view('pages.reviewer.review_evidence', compact('evidence'));
     }
 
@@ -57,7 +55,7 @@ class ReviewerController extends Controller
                 'reviewer_id' => $reviewer->id,
                 'student_id' => $evidence->user_id,
                 'evidence_id' => $evidence->id,
-                'body' => "Penilaian bukti [{$evidence->title}]: " . $note,
+                'body' => "Penilaian bukti [{$evidence->title}]: ".$note,
             ]);
         }
 

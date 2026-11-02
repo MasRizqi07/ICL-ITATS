@@ -6,27 +6,24 @@ use App\Http\Requests\StoreAssessmentRequest;
 use App\Models\Assessment;
 use App\Models\AssessmentAttempt;
 use App\Models\AssessmentResult;
-use App\Models\Career;
 use App\Services\ReassessmentService;
 use App\Traits\ResolvesCareer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-
 use Illuminate\Validation\ValidationException;
 
 class AssessmentController extends Controller
 {
     use ResolvesCareer;
 
-    public function __construct(protected ReassessmentService $reassessmentService)
-    {
-    }
+    public function __construct(protected ReassessmentService $reassessmentService) {}
 
     public function show(Request $request)
     {
         $career = $this->getCurrentCareer($request);
         $assessment = Assessment::where('career_id', $career->id)->with('items.competency')->firstOrFail();
+
         return view('pages.assessment.take', compact('career', 'assessment'));
     }
 

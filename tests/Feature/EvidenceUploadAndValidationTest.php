@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Career;
 use App\Models\Competency;
 use App\Models\DevelopmentActivity;
 use App\Models\DevelopmentPlan;
@@ -66,7 +67,7 @@ class EvidenceUploadAndValidationTest extends TestCase
             ],
         ]);
 
-        $response->assertSessionHasErrors(['scores.' . $comp->id]);
+        $response->assertSessionHasErrors(['scores.'.$comp->id]);
     }
 
     public function test_user_cannot_update_activity_belonging_to_another_users_plan(): void
@@ -81,7 +82,7 @@ class EvidenceUploadAndValidationTest extends TestCase
 
         $plan = DevelopmentPlan::create([
             'user_id' => $otherUser->id,
-            'career_id' => \App\Models\Career::firstOrFail()->id,
+            'career_id' => Career::firstOrFail()->id,
             'status' => 'active',
         ]);
 

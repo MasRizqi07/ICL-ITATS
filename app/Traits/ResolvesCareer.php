@@ -19,12 +19,21 @@ trait ResolvesCareer
      */
     protected function getCurrentCareer(?Request $request = null): Career
     {
-        $request = $request ?? (request()->has('career') ? request() : null);
+        $req = $request ?? (request()->has('career') ? request() : null);
+
+        if ($req && $req->attributes->has('resolved_current_career')) {
+            $cached = $req->attributes->get('resolved_current_career');
+            if ($cached instanceof Career) {
+                return $cached;
+            }
+        }
 
         // 1. Explicit query param (?career=slug) — browsing view, does not alter permanent target
-        if ($request && $request->filled('career')) {
-            $career = Career::where('slug', $request->query('career'))->first();
+        if ($req && $req->filled('career')) {
+            $career = Career::where('slug', $req->query('career'))->first();
             if ($career) {
+                $req->attributes->set('resolved_current_career', $career);
+
                 return $career;
             }
         }
@@ -34,6 +43,8 @@ trait ResolvesCareer
         if ($user && $user->target_career_id) {
             $career = Career::find($user->target_career_id);
             if ($career) {
+                $req?->attributes->set('resolved_current_career', $career);
+
                 return $career;
             }
         }
@@ -43,11 +54,16 @@ trait ResolvesCareer
         if ($sessionSlug) {
             $career = Career::where('slug', $sessionSlug)->first();
             if ($career) {
+                $req?->attributes->set('resolved_current_career', $career);
+
                 return $career;
             }
         }
 
         // 4. First published career
-        return Career::where('status', 'published')->first() ?? Career::firstOrFail();
+        $fallback = Career::where('status', 'published')->first() ?? Career::firstOrFail();
+        $req?->attributes->set('resolved_current_career', $fallback);
+
+        return $fallback;
     }
 }

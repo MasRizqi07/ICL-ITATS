@@ -80,7 +80,10 @@
                     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                         <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
-                                <h4 class="text-base font-bold text-slate-900 dark:text-white">{{ $item['name'] }}</h4>
+                                <a href="{{ route('competency.detail', $item['slug']) }}" class="text-base font-bold text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition flex items-center space-x-1 group">
+                                    <span>{{ $item['name'] }}</span>
+                                    <span class="material-symbols-outlined text-sm opacity-0 group-hover:opacity-100 transition-opacity">arrow_forward</span>
+                                </a>
                                 <span class="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
                                     {{ $item['domain'] }}
                                 </span>
@@ -132,14 +135,21 @@
                     </div>
 
                     <!-- Footer Action and Evidence Count -->
-                    <div class="pt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between text-xs">
+                    <div class="pt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                         <span class="text-slate-500 dark:text-slate-400">
                             Portofolio Terkait: <strong class="text-slate-700 dark:text-slate-200">{{ $item['evidence_count'] ?? 0 }} bukti terunggah</strong>
                         </span>
-                        <a href="{{ route('evidence.create') }}" class="font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center space-x-1">
-                            <span class="material-symbols-outlined text-sm">upload_file</span>
-                            <span>Unggah Bukti Portofolio</span>
-                        </a>
+                        <div class="flex items-center space-x-3 shrink-0">
+                            <a href="{{ route('competency.detail', $item['slug']) }}" class="font-semibold text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 flex items-center space-x-1">
+                                <span class="material-symbols-outlined text-sm">visibility</span>
+                                <span>Rincian</span>
+                            </a>
+                            <span class="text-slate-300 dark:text-slate-700">•</span>
+                            <a href="{{ route('evidence.create') }}" class="font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center space-x-1">
+                                <span class="material-symbols-outlined text-sm">upload_file</span>
+                                <span>Unggah Bukti</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
             @endforeach

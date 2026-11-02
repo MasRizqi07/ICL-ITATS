@@ -266,12 +266,24 @@
         <main class="flex-1 min-w-0 animate-fade-in-up">
             <!-- Flash Message Alerts -->
             @if(session('success'))
-                <div class="mb-5 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 flex items-center justify-between backdrop-blur-md animate-fade-in-up">
+                <div class="flash-alert mb-5 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 flex items-center justify-between backdrop-blur-md animate-fade-in-up">
                     <div class="flex items-center space-x-3">
                         <span class="material-symbols-outlined text-emerald-600 dark:text-emerald-400">check_circle</span>
                         <span class="text-xs font-semibold">{{ session('success') }}</span>
                     </div>
-                    <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-700">
+                    <button type="button" data-dismiss="alert" onclick="this.closest('.flash-alert').remove()" class="text-emerald-500 hover:text-emerald-700 cursor-pointer">
+                        <span class="material-symbols-outlined text-lg">close</span>
+                    </button>
+                </div>
+            @endif
+
+            @if(session('error'))
+                <div class="flash-alert mb-5 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-800 dark:text-red-300 flex items-center justify-between backdrop-blur-md animate-fade-in-up">
+                    <div class="flex items-center space-x-3">
+                        <span class="material-symbols-outlined text-red-600 dark:text-red-400">error</span>
+                        <span class="text-xs font-semibold">{{ session('error') }}</span>
+                    </div>
+                    <button type="button" data-dismiss="alert" onclick="this.closest('.flash-alert').remove()" class="text-red-500 hover:text-red-700 cursor-pointer">
                         <span class="material-symbols-outlined text-lg">close</span>
                     </button>
                 </div>

@@ -56,6 +56,18 @@ class StudentJourneyTest extends TestCase
         $responseGaps->assertSee('Analisis Skill Gap');
     }
 
+    public function test_student_can_view_competency_detail_page(): void
+    {
+        $user = User::where('email', 'student@itats.ac.id')->firstOrFail();
+        $this->actingAs($user);
+
+        $response = $this->get('/kompetensi/php-laravel-framework');
+        $response->assertStatus(200);
+        $response->assertSee('PHP & Laravel Framework');
+        $response->assertSee('Domain Technical');
+        $response->assertSee('Profil Karier yang Membutuhkan');
+    }
+
     public function test_reviewer_can_access_reviewer_portal(): void
     {
         $reviewer = User::where('email', 'reviewer@itats.ac.id')->firstOrFail();

@@ -10,9 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class ReassessmentService
 {
-    public function __construct(protected ScoringService $scoringService)
-    {
-    }
+    public function __construct(protected ScoringService $scoringService) {}
 
     /**
      * Create an immutable reassessment snapshot for a user and target career.

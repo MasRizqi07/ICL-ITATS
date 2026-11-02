@@ -19,13 +19,13 @@ class Competency extends Model
     public function careers()
     {
         return $this->belongsToMany(Career::class, 'career_competencies')
-                    ->withPivot(['required_level', 'priority', 'weight', 'rule_version', 'source_notes'])
-                    ->withTimestamps();
+            ->withPivot(['required_level', 'priority', 'weight', 'rule_version', 'source_notes'])
+            ->withTimestamps();
     }
 
     public function evidence()
     {
         return $this->belongsToMany(Evidence::class, 'evidence_competencies')
-                    ->withPivot(['relevance', 'note']);
+            ->withPivot(['relevance', 'note']);
     }
 }

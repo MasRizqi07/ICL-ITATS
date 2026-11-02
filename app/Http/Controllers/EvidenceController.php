@@ -3,34 +3,33 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreEvidenceRequest;
-use App\Models\Career;
 use App\Models\Competency;
 use App\Models\Evidence;
 use App\Services\ReassessmentService;
 use App\Traits\ResolvesCareer;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class EvidenceController extends Controller
 {
     use ResolvesCareer;
 
-    public function __construct(protected ReassessmentService $reassessmentService)
-    {
-    }
+    public function __construct(protected ReassessmentService $reassessmentService) {}
 
     public function index()
     {
         $user = Auth::user();
         $evidence = $user->evidence()->with('competencies', 'reviewer')->latest()->get();
+
         return view('pages.evidence.index', compact('evidence'));
     }
 
     public function create()
     {
         $competencies = Competency::all();
+
         return view('pages.evidence.create', compact('competencies'));
     }
 
@@ -45,7 +44,7 @@ class EvidenceController extends Controller
         }
 
         try {
-            \Illuminate\Support\Facades\DB::transaction(function () use ($user, $validated, $storageKey, $request) {
+            DB::transaction(function () use ($user, $validated, $storageKey, $request) {
                 $ev = Evidence::create([
                     'user_id' => $user->id,
                     'title' => $validated['title'],
@@ -91,7 +90,9 @@ class EvidenceController extends Controller
         }
 
         $extension = pathinfo($evidence->storage_key, PATHINFO_EXTENSION);
-        $filename = \Illuminate\Support\Str::slug($evidence->title) . ($extension ? '.' . $extension : '');
+        $slug = Str::slug($evidence->title);
+        $baseName = $slug !== '' ? $slug : 'evidence-'.$evidence->id;
+        $filename = $baseName.($extension ? '.'.$extension : '');
 
         return Storage::disk('local')->download($evidence->storage_key, $filename);
     }
