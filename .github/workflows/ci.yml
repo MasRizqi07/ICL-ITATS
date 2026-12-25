@@ -34,18 +34,6 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-      - name: Run Database Migrations and Seeders
-        run: php artisan migrate:fresh --seed
-        env:
-          DB_CONNECTION: sqlite
-          DB_DATABASE: ":memory:"
-
-      - name: Execute PHPUnit Test Suite
-        run: php artisan test
-        env:
-          DB_CONNECTION: sqlite
-          DB_DATABASE: ":memory:"
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -57,3 +45,18 @@ jobs:
 
       - name: Build Vite Production Bundle
         run: npm run build
+
+      - name: Run Database Migrations and Seeders
+        run: php artisan migrate:fresh --seed
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ":memory:"
+
+      - name: Check Code Style (Pint)
+        run: ./vendor/bin/pint --test
+
+      - name: Execute PHPUnit Test Suite
+        run: php artisan test
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ":memory:"

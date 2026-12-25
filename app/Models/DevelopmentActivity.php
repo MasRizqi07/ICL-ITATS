@@ -20,6 +20,7 @@ class DevelopmentActivity extends Model
         'target_date',
         'completed_at',
         'reflection',
+        'override_reason',
     ];
 
     public function plan()

@@ -1,124 +1,93 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Kurikulum Kompetensi - Admin ICL ITATS')
+@section('title', 'Kurikulum Kompetensi - Admin ICL ITATS')
 
 @section('content')
-<div class="space-y-8 animate-fade-in-up">
+<div class="space-y-6">
+    <x-ui.page-header
+        context="Kamus Standar Kompetensi"
+        title="Manajemen Kurikulum Kompetensi"
+        subtitle="Kelola indikator kemampuan teknis, tooling, soft-skill, dan manajemen yang dapat ditautkan ke berbagai profil karier."
+    >
+        <x-slot:actions>
+            <button type="button" data-modal-open="add-competency-modal" class="btn-primary">
+                <x-ui.icon name="plus" class="w-4 h-4" />
+                <span>Tambah Kompetensi</span>
+            </button>
+        </x-slot:actions>
+    </x-ui.page-header>
 
-    <!-- Admin Header Banner -->
-    <div class="relative overflow-hidden bg-gradient-to-r from-purple-950 via-purple-900 to-slate-900 text-white p-6 sm:p-8 rounded-3xl shadow-lg border border-purple-800/40">
-        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-purple-500/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div>
-                <div class="flex items-center space-x-3">
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Kamus Kurikulum & Kompetensi 📚</h1>
-                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-500/30 text-purple-200 border border-purple-400/30">
-                        Admin Portal
-                    </span>
+    <div class="space-y-4">
+        @foreach($competencies as $comp)
+            <article class="surface-card p-5 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div class="space-y-1">
+                        <span class="text-xs font-semibold text-blue-700 dark:text-blue-400">{{ $comp->domain }} | {{ $comp->careers_count }} karier</span>
+                        <h2 class="text-base font-bold text-slate-900 dark:text-slate-50">{{ $comp->name }}</h2>
+                        <p class="text-sm text-slate-600 dark:text-slate-300">{{ $comp->description }}</p>
+                    </div>
+                    <form action="{{ route('admin.competencies.destroy', $comp->id) }}" method="POST" onsubmit="return confirm('Hapus kompetensi ini dari kamus?')" class="shrink-0">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="text-xs font-semibold text-red-700 dark:text-red-300 hover:underline">Hapus</button>
+                    </form>
                 </div>
-                <p class="text-xs sm:text-sm text-purple-200 mt-2 max-w-xl leading-relaxed">
-                    Kelola kamus indikator kompetensi teknis, soft-skill, metodologi, dan manajemen kurikulum ITATS.
-                </p>
-            </div>
 
-            <button onclick="document.getElementById('add-competency-modal').classList.remove('hidden')" class="px-5 py-2.5 bg-white text-purple-950 hover:bg-purple-50 text-xs font-extrabold rounded-xl shadow-md transition hover-lift flex items-center space-x-2 shrink-0">
-                <span class="material-symbols-outlined text-base">add</span>
-                <span>Tambah Kompetensi Baru</span>
-            </button>
-        </div>
-    </div>
-
-    <!-- Competencies Catalog Table Card -->
-    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-line dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
-            <div>
-                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">Daftar Modul & Indikator Kompetensi</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Daftar kemampuan yang dapat dipetakan ke profil target karier.</p>
-            </div>
-            <span class="text-xs font-bold text-slate-400">Total: {{ count($competencies) }} Indikator</span>
-        </div>
-
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
-                    <tr>
-                        <th class="py-3.5 px-4">Nama Kompetensi</th>
-                        <th class="py-3.5 px-4">Domain</th>
-                        <th class="py-3.5 px-4">Deskripsi Standar</th>
-                        <th class="py-3.5 px-4">Terhubung ke Karier</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                    @foreach($competencies as $comp)
-                        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
-                            <td class="py-4 px-4 font-bold text-slate-900 dark:text-white">
-                                {{ $comp->name }}
-                            </td>
-                            <td class="py-4 px-4">
-                                <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
-                                    {{ $comp->domain }}
-                                </span>
-                            </td>
-                            <td class="py-4 px-4 text-slate-600 dark:text-slate-300 max-w-md">
-                                {{ $comp->description }}
-                            </td>
-                            <td class="py-4 px-4 font-bold text-blue-600 dark:text-blue-400">
-                                {{ $comp->careers_count }} Karier
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-</div>
-
-<!-- Modal Dialog Add Competency -->
-<div id="add-competency-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-5 border border-line dark:border-slate-800 shadow-2xl animate-fade-in-up">
-        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <h3 class="font-extrabold text-slate-900 dark:text-white text-base">Tambah Kompetensi Kurikulum Baru</h3>
-            <button onclick="document.getElementById('add-competency-modal').classList.add('hidden')" class="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-                <span class="material-symbols-outlined text-xl">close</span>
-            </button>
-        </div>
-
-        <form action="{{ route('admin.competencies.store') }}" method="POST" class="space-y-4">
-            @csrf
-            
-            <div class="space-y-1.5">
-                <label for="comp-name" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Nama Kompetensi <span class="text-red-500">*</span></label>
-                <input type="text" id="comp-name" name="name" required placeholder="Contoh: Docker & Containerization"
-                    class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-600 focus:border-purple-600 outline-none transition">
-            </div>
-
-            <div class="space-y-1.5">
-                <label for="comp-domain" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Domain Kompetensi</label>
-                <select id="comp-domain" name="domain"
-                    class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-600 focus:border-purple-600 outline-none transition">
-                    <option value="Technical">Technical</option>
-                    <option value="SoftSkill">SoftSkill</option>
-                    <option value="Management">Management</option>
-                    <option value="Tooling">Tooling</option>
-                </select>
-            </div>
-
-            <div class="space-y-1.5">
-                <label for="comp-desc" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Deskripsi Standar & Indikator <span class="text-red-500">*</span></label>
-                <textarea id="comp-desc" name="description" rows="3" required placeholder="Penjelasan standar indikator keberhasilan kompetensi..."
-                    class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-600 focus:border-purple-600 outline-none transition"></textarea>
-            </div>
-
-            <div class="flex items-center justify-end space-x-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-                <button type="button" onclick="document.getElementById('add-competency-modal').classList.add('hidden')" class="px-5 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition">
-                    Batal
-                </button>
-                <button type="submit" class="px-6 py-2.5 text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 rounded-xl shadow-md transition hover-lift">
-                    Simpan Kompetensi
-                </button>
-            </div>
-        </form>
+                <details class="pt-2 border-t border-[var(--border-subtle)] text-xs">
+                    <summary class="font-semibold text-blue-700 dark:text-blue-400 hover:underline py-1">Sunting kompetensi</summary>
+                    <form action="{{ route('admin.competencies.update', $comp->id) }}" method="POST" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)]">
+                        @csrf
+                        @method('PUT')
+                        <div class="space-y-1">
+                            <label for="c-name-{{ $comp->id }}" class="block font-semibold">Nama Kompetensi</label>
+                            <input id="c-name-{{ $comp->id }}" type="text" name="name" required value="{{ $comp->name }}" class="form-input text-xs"/>
+                        </div>
+                        <div class="space-y-1">
+                            <label for="c-dom-{{ $comp->id }}" class="block font-semibold">Domain</label>
+                            <select id="c-dom-{{ $comp->id }}" name="domain" class="form-input text-xs">
+                                @foreach(['Technical', 'SoftSkill', 'Management', 'Tooling'] as $d)
+                                    <option value="{{ $d }}" {{ $comp->domain === $d ? 'selected' : '' }}>{{ $d }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2 space-y-1">
+                            <label for="c-desc-{{ $comp->id }}" class="block font-semibold">Deskripsi</label>
+                            <textarea id="c-desc-{{ $comp->id }}" name="description" rows="2" required class="form-input text-xs">{{ $comp->description }}</textarea>
+                        </div>
+                        <div class="sm:col-span-2 flex justify-end">
+                            <button type="submit" class="btn-primary text-xs min-h-10">Simpan</button>
+                        </div>
+                    </form>
+                </details>
+            </article>
+        @endforeach
     </div>
 </div>
+
+<x-ui.modal id="add-competency-modal" title="Tambah Kompetensi Kurikulum">
+    <form action="{{ route('admin.competencies.store') }}" method="POST" data-prevent-double-submit class="space-y-4">
+        @csrf
+        <div class="space-y-1.5">
+            <label for="comp-name" class="block text-sm font-semibold text-slate-800 dark:text-slate-200">Nama Kompetensi</label>
+            <input type="text" id="comp-name" name="name" required placeholder="Contoh: Automated Software Testing" class="form-input"/>
+        </div>
+        <div class="space-y-1.5">
+            <label for="comp-domain" class="block text-sm font-semibold text-slate-800 dark:text-slate-200">Domain</label>
+            <select id="comp-domain" name="domain" class="form-input">
+                <option value="Technical">Technical</option>
+                <option value="Tooling">Tooling</option>
+                <option value="Management">Management</option>
+                <option value="SoftSkill">SoftSkill</option>
+            </select>
+        </div>
+        <div class="space-y-1.5">
+            <label for="comp-desc" class="block text-sm font-semibold text-slate-800 dark:text-slate-200">Deskripsi Indikator</label>
+            <textarea id="comp-desc" name="description" rows="3" required placeholder="Jelaskan indikator capaian kompetensi ini..." class="form-input min-h-[96px]"></textarea>
+        </div>
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
+            <button type="button" data-modal-close class="btn-secondary">Batal</button>
+            <button type="submit" class="btn-primary">Simpan Kompetensi</button>
+        </div>
+    </form>
+</x-ui.modal>
 @endsection

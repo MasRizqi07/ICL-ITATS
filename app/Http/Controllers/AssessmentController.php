@@ -21,16 +21,41 @@ class AssessmentController extends Controller
 
     public function show(Request $request)
     {
+        $user = Auth::user();
         $career = $this->getCurrentCareer($request);
-        $assessment = Assessment::where('career_id', $career->id)->with('items.competency')->firstOrFail();
 
-        return view('pages.assessment.take', compact('career', 'assessment'));
+        if (! $career) {
+            return redirect()->route('careers.index')->with('error', 'Pilih target karier terlebih dahulu untuk mengikuti asesmen mandiri.');
+        }
+
+        $assessment = Assessment::where('career_id', $career->id)
+            ->with(['items' => fn ($q) => $q->orderBy('position')->with('competency')])
+            ->first();
+
+        $latestAttempt = $assessment
+            ? $user->assessmentAttempts()
+                ->where('assessment_id', $assessment->id)
+                ->with('results')
+                ->latest('submitted_at')
+                ->first()
+            : null;
+
+        $previousScores = $latestAttempt
+            ? $latestAttempt->results->pluck('score', 'competency_id')->map(fn ($v) => (int) round((float) $v))->all()
+            : [];
+
+        return view('pages.assessment.take', compact('career', 'assessment', 'latestAttempt', 'previousScores'));
     }
 
     public function store(StoreAssessmentRequest $request)
     {
         $user = Auth::user();
         $career = $this->getCurrentCareer($request);
+
+        if (! $career) {
+            return redirect()->route('careers.index')->with('error', 'Pilih target karier terlebih dahulu.');
+        }
+
         $assessment = Assessment::where('career_id', $career->id)->with('items')->firstOrFail();
 
         $answers = $request->validated()['scores'];
@@ -38,7 +63,6 @@ class AssessmentController extends Controller
         $validCompetencyIds = $itemsByCompetency->keys()->toArray();
         $submittedCompIds = array_keys($answers);
 
-        // Reject if there are foreign competency IDs
         $invalidCompIds = array_diff($submittedCompIds, $validCompetencyIds);
         if (! empty($invalidCompIds)) {
             throw ValidationException::withMessages([
@@ -46,7 +70,6 @@ class AssessmentController extends Controller
             ]);
         }
 
-        // Reject if any assessment item is left unanswered
         $missingCompIds = array_diff($validCompetencyIds, $submittedCompIds);
         if (! empty($missingCompIds)) {
             throw ValidationException::withMessages([
@@ -54,14 +77,14 @@ class AssessmentController extends Controller
             ]);
         }
 
-        // Guard against duplicate submission within 3 seconds
+        // Prevent accidental double-click submissions within 3 seconds.
         $recentAttempt = AssessmentAttempt::where('user_id', $user->id)
             ->where('assessment_id', $assessment->id)
             ->where('created_at', '>=', now()->subSeconds(3))
             ->first();
 
         if ($recentAttempt) {
-            return redirect()->route('skill-gaps')->with('success', 'Asesmen mandiri berhasil disubmit!');
+            return redirect()->route('skill-gaps')->with('success', 'Asesmen mandiri berhasil disubmit.');
         }
 
         DB::transaction(function () use ($user, $career, $assessment, $answers, $itemsByCompetency) {
@@ -86,10 +109,9 @@ class AssessmentController extends Controller
                 ]);
             }
 
-            // Trigger snapshot reassessment
             $this->reassessmentService->createSnapshot($user, $career);
         });
 
-        return redirect()->route('skill-gaps')->with('success', 'Asesmen mandiri berhasil disubmit dan snapshot penilaian dirilis!');
+        return redirect()->route('skill-gaps')->with('success', 'Asesmen mandiri berhasil disimpan dan snapshot penilaian baru telah diterbitkan.');
     }
 }

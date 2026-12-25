@@ -3,185 +3,206 @@
 @section('title', 'Dashboard Mahasiswa - ICL ITATS')
 
 @section('content')
+@php
+    $readiness = (float) ($projection?->readiness_score ?? $summary['readiness_score'] ?? 0);
+    $dashCircumference = 2 * 3.14159 * 42;
+    $dashOffset = $dashCircumference * (1 - min(100, max(0, $readiness)) / 100);
+    $toneAccent = match ($nextAction['tone'] ?? 'blue') {
+        'red' => 'border-l-4 border-l-red-700 dark:border-l-red-400',
+        'amber' => 'border-l-4 border-l-amber-600 dark:border-l-amber-400',
+        'teal' => 'border-l-4 border-l-teal-700 dark:border-l-teal-400',
+        default => 'border-l-4 border-l-blue-700 dark:border-l-blue-400',
+    };
+@endphp
+
 <div class="space-y-6">
-    
-    <!-- Welcome Header Banner with Rich Gradient -->
-    <div class="relative overflow-hidden bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 text-white p-6 sm:p-8 rounded-3xl shadow-lg border border-blue-700/40">
-        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div>
-                <div class="flex items-center space-x-3">
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Selamat Datang, {{ $user->name }}! 👋</h1>
-                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white backdrop-blur-md border border-white/20">
-                        Semester {{ $user->semester ?? 6 }}
-                    </span>
+    <x-ui.page-header
+        :context="'Program Studi ' . ($user->program ?? 'Teknik Informatika') . ($user->semester ? ' | Semester ' . $user->semester : '')"
+        :title="'Halo, ' . $user->name"
+        :subtitle="$career ? 'Target karier aktif: ' . $career->name . ' (Rule ' . ($projection?->rule_version ?? 'v1.1') . ').' : 'Pilih target karier aktif untuk mulai memetakan kompetensi Anda.'"
+    >
+        <x-slot:actions>
+            <a href="{{ route('evidence.create') }}" class="btn-secondary">
+                <x-ui.icon name="upload" class="w-4 h-4" />
+                <span>Tambah Bukti</span>
+            </a>
+            <a href="{{ route('assessment.show') }}" class="btn-primary">
+                <x-ui.icon name="clipboard-check" class="w-4 h-4" />
+                <span>Kerjakan Asesmen</span>
+            </a>
+        </x-slot:actions>
+    </x-ui.page-header>
+
+    <!-- Primary Decision Row: Next Best Action + Weighted Readiness Gauge -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <section class="lg:col-span-7 surface-card p-6 {{ $toneAccent }} flex flex-col justify-between gap-5">
+            <div class="space-y-2">
+                <span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Prioritas Aksi Berikutnya</span>
+                <h2 class="text-xl font-bold text-slate-900 dark:text-slate-50">{{ $nextAction['label'] }}</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{{ $nextAction['reason'] }}</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <a href="{{ $nextAction['route'] }}" class="btn-primary">
+                    <span>{{ $nextAction['cta'] }}</span>
+                    <x-ui.icon name="arrow-right" class="w-4 h-4" />
+                </a>
+                @if($career)
+                    <a href="{{ route('careers.index') }}" class="btn-secondary">Ganti Target Karier</a>
+                @endif
+            </div>
+        </section>
+
+        <section class="lg:col-span-5 surface-card p-6 flex items-center gap-5">
+            <div class="relative w-24 h-24 shrink-0">
+                <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+                    <circle cx="50" cy="50" r="42" stroke="currentColor" stroke-width="8" fill="none" class="text-slate-200 dark:text-slate-800" />
+                    <circle cx="50" cy="50" r="42" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round"
+                        stroke-dasharray="{{ number_format($dashCircumference, 2, '.', '') }}"
+                        stroke-dashoffset="{{ number_format($dashOffset, 2, '.', '') }}"
+                        class="{{ $readiness >= 80 ? 'text-teal-700 dark:text-teal-400' : 'text-blue-700 dark:text-blue-400' }}" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span class="num-tabular text-lg font-bold text-slate-900 dark:text-white">{{ number_format($readiness, 0) }}%</span>
                 </div>
-                <p class="text-xs sm:text-sm text-blue-100 mt-2 max-w-xl font-normal leading-relaxed">
-                    Program Studi <strong class="text-white">{{ $user->program ?? 'Teknik Informatika' }}</strong> • Target Karier: <span class="px-2 py-0.5 bg-blue-500/30 rounded-md border border-blue-400/30 font-semibold">{{ $career->name }}</span>
+            </div>
+
+            <div class="space-y-2 min-w-0">
+                <h2 class="text-sm font-bold text-slate-900 dark:text-slate-50">Indeks Kesiapan Berbobot</h2>
+                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Rata-rata tertimbang <strong class="num-tabular text-slate-900 dark:text-slate-100">{{ number_format($summary['weighted_current_avg'], 2) }}</strong> dari target <strong class="num-tabular text-slate-900 dark:text-slate-100">{{ number_format($summary['weighted_required_avg'], 2) }}</strong>.
                 </p>
+                <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
+                    <span>Memenuhi: <strong class="num-tabular text-teal-700 dark:text-teal-300">{{ $summary['met_count'] }}/{{ $summary['total_competencies'] }}</strong></span>
+                    <span>Snapshot: <strong class="num-tabular text-slate-900 dark:text-slate-100">{{ $reassessmentCount }}x</strong></span>
+                </div>
             </div>
-
-            <div class="flex items-center space-x-3 shrink-0">
-                <a href="{{ route('assessment.show') }}" class="px-4 py-2.5 text-xs font-bold text-blue-900 bg-white hover:bg-blue-50 rounded-xl shadow-md transition-all duration-200 hover-lift flex items-center space-x-2">
-                    <span class="material-symbols-outlined text-base">quiz</span>
-                    <span>Kerjakan Asesmen</span>
-                </a>
-                <a href="{{ route('evidence.create') }}" class="px-4 py-2.5 text-xs font-bold text-white bg-blue-600/50 hover:bg-blue-600/70 border border-blue-400/40 rounded-xl transition-all duration-200 hover-lift flex items-center space-x-2">
-                    <span class="material-symbols-outlined text-base">add_circle</span>
-                    <span>Tambah Bukti</span>
-                </a>
-            </div>
-        </div>
+        </section>
     </div>
 
-    <!-- Summary KPI Metric Cards with Glassmorphism & Hover Lift -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs hover-lift">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Kompetensi Karier</span>
-                <span class="p-2 rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400">
-                    <span class="material-symbols-outlined text-xl">work</span>
-                </span>
-            </div>
-            <div class="text-3xl font-extrabold text-slate-900 dark:text-white mt-3">{{ count($gaps) }}</div>
-            <span class="text-[11px] text-slate-400 font-medium">Standar Industri {{ $career->name }}</span>
-        </div>
+    <!-- Compact Evidence & Plan Status Strip -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <a href="{{ route('evidence.index', ['status' => 'verified']) }}" class="surface-card p-4 hover:border-blue-600 dark:hover:border-blue-400 transition-colors">
+            <span class="text-xs font-medium text-slate-600 dark:text-slate-400 block">Bukti Terverifikasi</span>
+            <span class="num-tabular text-2xl font-bold text-teal-700 dark:text-teal-300 mt-1 block">{{ $verifiedEvidence }}</span>
+            <span class="text-xs text-slate-600 dark:text-slate-400">{{ $pendingEvidence }} menunggu review</span>
+        </a>
 
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs hover-lift">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Bukti Terverifikasi</span>
-                <span class="p-2 rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400">
-                    <span class="material-symbols-outlined text-xl">verified</span>
-                </span>
-            </div>
-            <div class="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-3">{{ $verifiedEvidence }}</div>
-            <span class="text-[11px] text-slate-400 font-medium">{{ $pendingEvidence }} Menunggu Peninjauan Dosen</span>
-        </div>
+        <a href="{{ route('evidence.index', ['status' => 'needs_revision']) }}" class="surface-card p-4 hover:border-blue-600 dark:hover:border-blue-400 transition-colors">
+            <span class="text-xs font-medium text-slate-600 dark:text-slate-400 block">Perlu Revisi Dosen</span>
+            <span class="num-tabular text-2xl font-bold {{ $needsRevisionEvidence > 0 ? 'text-red-700 dark:text-red-300' : 'text-slate-900 dark:text-white' }} mt-1 block">{{ $needsRevisionEvidence }}</span>
+            <span class="text-xs text-slate-600 dark:text-slate-400">Segera tindak lanjuti</span>
+        </a>
 
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs hover-lift">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Reassessment Snapshot</span>
-                <span class="p-2 rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-900/40 dark:text-purple-400">
-                    <span class="material-symbols-outlined text-xl">history</span>
-                </span>
-            </div>
-            <div class="text-3xl font-extrabold text-slate-900 dark:text-white mt-3">
-                {{ $latestReassessment ? 'v1.0' : 'Belum Ada' }}
-            </div>
-            <span class="text-[11px] text-slate-400 font-medium">Snapshot Kemampuan Aktif</span>
-        </div>
-
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs hover-lift">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Aktivitas Rencana Aksi</span>
-                <span class="p-2 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400">
-                    <span class="material-symbols-outlined text-xl">checklist</span>
-                </span>
-            </div>
-            <div class="text-3xl font-extrabold text-slate-900 dark:text-white mt-3">
-                {{ $plan ? $plan->activities->where('status', 'completed')->count() : 0 }} <span class="text-sm font-semibold text-slate-400">/ {{ $plan ? $plan->activities->count() : 0 }}</span>
-            </div>
-            <span class="text-[11px] text-slate-400 font-medium">Aktivitas Pengembangan Selesai</span>
-        </div>
-    </div>
-
-    <!-- Main Competency Map Table Preview -->
-    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-line dark:border-slate-800 p-6 shadow-sm">
-        <div class="flex items-center justify-between mb-5">
-            <div>
-                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">Peta Ringkasan Kompetensi Karier Target</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Perbandingan antara *Required Target Level* industri dan *Current Level* mahasiswa.</p>
-            </div>
-            <a href="{{ route('competency.map') }}" class="text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 flex items-center space-x-1 transition">
-                <span>Lihat Detail Peta Kompetensi</span>
-                <span class="material-symbols-outlined text-base">arrow_forward</span>
-            </a>
-        </div>
-
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
-                    <tr>
-                        <th class="py-3.5 px-4">Nama Kompetensi</th>
-                        <th class="py-3.5 px-4">Domain</th>
-                        <th class="py-3.5 px-4">Target (Req)</th>
-                        <th class="py-3.5 px-4">Saat Ini (Curr)</th>
-                        <th class="py-3.5 px-4">Skill Gap</th>
-                        <th class="py-3.5 px-4">Status</th>
-                        <th class="py-3.5 px-4">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                    @foreach($gaps as $gap)
-                        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
-                            <td class="py-4 px-4 font-bold text-slate-900 dark:text-white">
-                                {{ $gap['name'] }}
-                            </td>
-                            <td class="py-4 px-4">
-                                <span class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-lg font-semibold text-[11px]">
-                                    {{ $gap['domain'] }}
-                                </span>
-                            </td>
-                            <td class="py-4 px-4 font-extrabold text-slate-700 dark:text-slate-200">
-                                {{ number_format($gap['required_level'], 1) }}
-                            </td>
-                            <td class="py-4 px-4 font-extrabold text-blue-600 dark:text-blue-400">
-                                {{ number_format($gap['current_level'], 1) }}
-                            </td>
-                            <td class="py-4 px-4">
-                                @if($gap['gap'] > 0)
-                                    <span class="text-amber-600 font-bold bg-amber-50 dark:bg-amber-900/30 px-2 py-0.5 rounded-md">-{{ number_format($gap['gap'], 1) }}</span>
-                                @else
-                                    <span class="text-emerald-600 font-bold bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 rounded-md">0.0 (Memenuhi)</span>
-                                @endif
-                            </td>
-                            <td class="py-4 px-4">
-                                @if($gap['status'] === 'terverifikasi')
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">
-                                        <span class="material-symbols-outlined text-xs mr-1">verified</span> Terverifikasi
-                                    </span>
-                                @elseif($gap['status'] === 'memenuhi')
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-300">
-                                        Memenuhi Target
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
-                                        Perlu Ditingkatkan
-                                    </span>
-                                @endif
-                            </td>
-                            <td class="py-4 px-4">
-                                <a href="{{ route('evidence.create') }}" class="text-blue-600 dark:text-blue-400 hover:underline font-bold text-xs">
-                                    + Tambah Bukti
-                                </a>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- AI Assistance Panel with Gradient Border Glow -->
-    <div class="ai-gradient-border rounded-3xl p-6 relative overflow-hidden backdrop-blur-md shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center space-x-2.5">
-                <span class="material-symbols-outlined text-purple-600 dark:text-purple-400 text-2xl animate-float">auto_awesome</span>
-                <h4 class="font-extrabold text-slate-900 dark:text-white text-base">Ringkasan Analisis AI Support Layer</h4>
-            </div>
-            <span class="px-3 py-1 bg-purple-600 text-white rounded-full text-[10px] font-extrabold uppercase tracking-wider shadow-2xs">
-                Dibantu AI (Non-Otoritatif)
+        <a href="{{ route('development-plans.index') }}" class="surface-card p-4 hover:border-blue-600 dark:hover:border-blue-400 transition-colors">
+            <span class="text-xs font-medium text-slate-600 dark:text-slate-400 block">Rencana Pengembangan</span>
+            <span class="num-tabular text-2xl font-bold text-slate-900 dark:text-white mt-1 block">
+                {{ $plan ? $plan->activities->where('status', 'completed')->count() : 0 }}/{{ $plan ? $plan->activities->count() : 0 }}
             </span>
-        </div>
-        <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed mb-4">
-            Berdasarkan skor asesmen dan bukti Anda, fokus prioritas pengembangan minggu ini adalah menuntaskan aktivitas pada kompetensi <strong>RESTful API & Security Standard</strong> (selisih gap 2.0 tingkat).
-        </p>
-        <div class="flex items-center space-x-3">
-            <a href="{{ route('development-plans.index') }}" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition shadow-xs hover-lift">
-                Lihat Rencana Aksi Pengembangan
-            </a>
-        </div>
+            <span class="text-xs text-slate-600 dark:text-slate-400">Aktivitas selesai</span>
+        </a>
+
+        <a href="{{ route('reassessments.index') }}" class="surface-card p-4 hover:border-blue-600 dark:hover:border-blue-400 transition-colors">
+            <span class="text-xs font-medium text-slate-600 dark:text-slate-400 block">Delta Snapshot Terakhir</span>
+            @php $delta = (float) ($projection?->latest_delta ?? 0); @endphp
+            <span class="num-tabular text-2xl font-bold {{ $delta > 0 ? 'text-teal-700 dark:text-teal-300' : 'text-slate-900 dark:text-white' }} mt-1 block">
+                {{ $delta > 0 ? '+' : '' }}{{ number_format($delta, 2) }}
+            </span>
+            <span class="text-xs text-slate-600 dark:text-slate-400">
+                {{ $latestReassessment ? $latestReassessment->rule_version . ' | ' . $latestReassessment->completed_at?->format('d M Y') : 'Belum ada snapshot' }}
+            </span>
+        </a>
     </div>
 
+    <!-- Competency Matrix Preview -->
+    <section class="surface-card p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-lg font-bold text-slate-900 dark:text-slate-50">Matriks Kompetensi Karier Target</h2>
+                <p class="text-xs text-slate-600 dark:text-slate-400">Diurutkan berdasarkan prioritas dan bobot selisih terbesar.</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs font-semibold">
+                <a href="{{ route('competency.map') }}" class="text-blue-700 dark:text-blue-400 hover:underline">Peta Lengkap</a>
+                <a href="{{ route('skill-gaps') }}" class="text-blue-700 dark:text-blue-400 hover:underline">Rincian Gap</a>
+            </div>
+        </div>
+
+        @if(! empty($gaps))
+            <div class="divide-y divide-[var(--border-subtle)]">
+                @foreach($gaps as $gap)
+                    <div class="py-4 first:pt-0 last:pb-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                        <div class="lg:col-span-4 space-y-1 min-w-0">
+                            <a href="{{ route('competency.detail', $gap['slug']) }}" class="font-semibold text-sm text-slate-900 dark:text-slate-50 hover:text-blue-700 dark:hover:text-blue-400 block truncate">
+                                {{ $gap['name'] }}
+                            </a>
+                            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+                                <span>{{ $gap['domain'] }}</span>
+                                <span class="num-tabular">Bobot {{ number_format($gap['weight'], 1) }}x</span>
+                                <span>{{ $gap['evidence_count'] }} bukti</span>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-5">
+                            <x-ui.competency-bar
+                                :current="$gap['current_level']"
+                                :verified="$gap['verified_level']"
+                                :required="$gap['required_level']"
+                            />
+                        </div>
+
+                        <div class="lg:col-span-3 flex items-center lg:justify-end justify-between gap-2">
+                            <x-ui.status-badge :status="$gap['status']" />
+                            <a href="{{ route('evidence.create', ['competency' => $gap['competency_id']]) }}" class="text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap">
+                                + Bukti
+                            </a>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @else
+            <x-ui.empty-state
+                icon="briefcase"
+                title="Belum ada peta kompetensi"
+                description="Pilih target karier terpublikasi agar sistem menampilkan standar kompetensi dan analisis skill gap Anda."
+                :actionHref="route('careers.index')"
+                actionLabel="Pilih Target Karier"
+            />
+        @endif
+    </section>
+
+    <!-- Dynamic AI Support Summary (Never Hardcoded!) -->
+    <section class="ai-surface p-5 sm:p-6 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <x-ui.icon name="cpu" class="w-5 h-5 text-violet-700 dark:text-violet-300" />
+                <h2 class="text-base font-bold text-slate-900 dark:text-slate-50">Ringkasan AI Support Layer</h2>
+            </div>
+            <x-ui.status-badge status="ai" label="Dibantu AI (Non-Otoritatif)" />
+        </div>
+
+        @if($latestAiGeneration)
+            <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">
+                {{ data_get($latestAiGeneration->input_reference, 'structured.summary') ?? \Illuminate\Support\Str::limit($latestAiGeneration->output_text, 260) }}
+            </p>
+            <p class="text-xs text-slate-600 dark:text-slate-400">
+                Sumber: <span class="num-tabular">{{ $latestAiGeneration->provider }} ({{ $latestAiGeneration->model }})</span> | Status review: <strong>{{ $latestAiGeneration->status }}</strong>
+            </p>
+        @elseif(! empty($summary['top_gap']))
+            <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                Kesenjangan prioritas saat ini berada pada kompetensi <strong>{{ $summary['top_gap']['name'] }}</strong> (selisih <span class="num-tabular font-semibold">{{ number_format($summary['top_gap']['gap'], 1) }}</span> tingkat). Buat draf rencana aksi berbantuan AI di halaman Rencana Pengembangan.
+            </p>
+        @else
+            <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                Seluruh kompetensi target telah memenuhi level minimum. Anda tetap dapat meminta saran pengayaan lanjutan di menu Rencana Pengembangan.
+            </p>
+        @endif
+
+        <div class="pt-1">
+            <a href="{{ route('development-plans.index') }}" class="btn-secondary text-xs">
+                <span>Buka Panel Saran AI di Rencana Pengembangan</span>
+                <x-ui.icon name="arrow-right" class="w-4 h-4" />
+            </a>
+        </div>
+    </section>
 </div>
 @endsection

@@ -6,29 +6,37 @@ use App\Models\Career;
 use App\Models\CompetencySnapshot;
 use App\Models\Reassessment;
 use App\Models\User;
+use App\Projections\InstitutionAnalyticsProjector;
+use App\Projections\ReassessmentDiffProjector;
+use App\Projections\StudentReadinessProjector;
 use Illuminate\Support\Facades\DB;
 
 class ReassessmentService
 {
-    public function __construct(protected ScoringService $scoringService) {}
+    public function __construct(
+        protected ScoringService $scoringService,
+        protected ReassessmentDiffProjector $diffProjector,
+        protected StudentReadinessProjector $readinessProjector,
+        protected InstitutionAnalyticsProjector $institutionProjector
+    ) {}
 
     /**
-     * Create an immutable reassessment snapshot for a user and target career.
+     * Create an append-only reassessment snapshot and synchronize read-model projections atomically.
      */
     public function createSnapshot(User $user, Career $career): Reassessment
     {
         return DB::transaction(function () use ($user, $career) {
             $latestPrevious = Reassessment::where('user_id', $user->id)
                 ->where('career_id', $career->id)
-                ->orderBy('created_at', 'desc')
-                ->orderBy('id', 'desc')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
                 ->first();
 
             $reassessment = Reassessment::create([
                 'user_id' => $user->id,
                 'career_id' => $career->id,
                 'previous_id' => $latestPrevious?->id,
-                'rule_version' => 'v1.0',
+                'rule_version' => ScoringService::RULE_VERSION,
                 'status' => 'completed',
                 'completed_at' => now(),
             ]);
@@ -43,10 +51,14 @@ class ReassessmentService
                     'current_level' => $item['current_level'],
                     'gap' => $item['gap'],
                     'status' => $item['status'],
-                    'evidence_summary' => "Total {$item['evidence_count']} bukti terdaftar.",
+                    'evidence_summary' => "{$item['verified_evidence_count']} terverifikasi, {$item['pending_evidence_count']} menunggu review.",
                     'explanation' => $item['explanation'],
                 ]);
             }
+
+            $this->diffProjector->project($reassessment);
+            $this->readinessProjector->rebuildForStudent($user, $career);
+            $this->institutionProjector->rebuildAll();
 
             return $reassessment;
         });

@@ -3,54 +3,163 @@
 namespace App\Services;
 
 use App\Models\AiGeneration;
+use App\Models\Career;
+use App\Models\Competency;
+use App\Models\DevelopmentActivity;
+use App\Models\DevelopmentPlan;
 use App\Models\User;
+use App\Services\Ai\AiProviderInterface;
+use App\Services\Ai\DeterministicFallbackProvider;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class AiSupportService
 {
-    /**
-     * Generate non-authoritative AI activity recommendations & gap summaries with contextual heuristics.
-     */
-    public function generateSuggestions(User $user, string $competencyName, float $gap): array
-    {
-        $compLower = strtolower($competencyName);
-        $contextualAdvice = '';
+    public function __construct(
+        protected AiProviderInterface $provider,
+        protected DeterministicFallbackProvider $fallbackProvider
+    ) {}
 
-        if (str_contains($compLower, 'data') || str_contains($compLower, 'sql') || str_contains($compLower, 'postgres')) {
-            $contextualAdvice = "• Pelajari perancangan schema normalisasi & indexing performa tinggi pada PostgreSQL/MySQL.\n• Bangun proyek analisis data nyata atau query optimizer benchmark.";
-        } elseif (str_contains($compLower, 'web') || str_contains($compLower, 'php') || str_contains($compLower, 'laravel') || str_contains($compLower, 'backend')) {
-            $contextualAdvice = "• Pelajari pola desain Repository/Service Layer, Eloquent ORM, dan pengamanan endpoint RESTful API.\n• Buat aplikasi web monolitik/microservice terintegrasi dengan validasi dan otentikasi lengkap.";
-        } elseif (str_contains($compLower, 'cloud') || str_contains($compLower, 'devops') || str_contains($compLower, 'docker')) {
-            $contextualAdvice = "• Praktikkan kontainerisasi aplikasi multi-service dengan Docker Compose dan otomatisasi CI/CD GitHub Actions.\n• Terapkan deployment pada platform cloud (Railway/Nixpacks/VPS).";
-        } elseif (str_contains($compLower, 'ui') || str_contains($compLower, 'ux') || str_contains($compLower, 'design') || str_contains($compLower, 'frontend')) {
-            $contextualAdvice = "• Desain user flow & wireframe sistem di Figma dengan standar Design System (Shadcn/Tailwind).\n• Implementasikan komponen responsif dual-mode (Light/Dark) dengan aksesibilitas tinggi.";
-        } else {
-            $contextualAdvice = "• Ikuti modul pembelajaran terstruktur dan sertifikasi kompetensi terkait {$competencyName}.\n• Dokumentasikan implementasi studi kasus nyata dalam portofolio digital.";
+    /**
+     * Staged AI pipeline: acquire minimized context -> prepare -> process (with fallback) -> parse -> persist.
+     * PII such as student name, email, and bio is never transmitted to external providers.
+     */
+    public function generateSuggestions(
+        User $user,
+        string $competencyName,
+        float $gap,
+        ?Career $career = null,
+        ?Competency $competency = null,
+        string $purpose = 'development_activity_suggestion'
+    ): array {
+        $context = [
+            'career_name' => $career?->name ?? 'Target Karier',
+            'competency_id' => $competency?->id,
+            'competency_name' => $competencyName,
+            'competency_domain' => $competency?->domain,
+            'gap' => round(max(0.0, $gap), 2),
+        ];
+
+        $allowExternal = (bool) ($user->ai_consent ?? true);
+        $activeProvider = $allowExternal ? $this->provider : $this->fallbackProvider;
+        $providerUsed = $activeProvider->providerName();
+        $modelUsed = $activeProvider->modelName();
+        $usedFallback = ! $allowExternal || $activeProvider instanceof DeterministicFallbackProvider;
+        $cacheKey = 'icl_ai:'.md5($providerUsed.'|'.$purpose.'|'.json_encode($context));
+
+        try {
+            $structured = Cache::remember($cacheKey, now()->addMinutes(15), function () use ($activeProvider, $purpose, $context) {
+                return $activeProvider->generate($purpose, $context);
+            });
+        } catch (\Throwable $e) {
+            Log::warning('External AI provider failed; switching to deterministic fallback.', [
+                'provider' => $providerUsed,
+                'purpose' => $purpose,
+                'error' => $e->getMessage(),
+            ]);
+
+            $structured = $this->fallbackProvider->generate($purpose, $context);
+            $providerUsed = $this->fallbackProvider->providerName();
+            $modelUsed = $this->fallbackProvider->modelName();
+            $usedFallback = true;
         }
 
-        $output = "Rekomendasi Rencana Pengembangan Mandiri (AI Learning Advisor):\n"
-            ."--------------------------------------------------------\n"
-            ."Target Kompetensi: {$competencyName} (Kesenjangan Level: +{$gap})\n\n"
-            ."Langkah Aksi Rekomendasi:\n"
-            ."1. Pendalaman Materi Teori & Fundamental:\n   {$contextualAdvice}\n"
-            ."2. Implementasi Proyek Portofolio:\n   • Selesaikan minimal 1 proyek praktis yang mendemonstrasikan penguasaan {$competencyName}.\n"
-            ."3. Verifikasi Bukti Kompetensi:\n   • Unggah repositori Git, sertifikat, atau dokumen laporan proyek ke menu 'Tambah Bukti' di ICL ITATS agar ditinjau oleh Career Reviewer.\n"
-            ."--------------------------------------------------------\n"
-            .'Estimasi Waktu Penyelesaian Gap: '.max(2, ceil($gap * 4)).' Minggu (4-6 jam/minggu).';
+        $formattedOutput = $this->renderPlainText($competencyName, $gap, $structured);
 
         $generation = AiGeneration::create([
             'user_id' => $user->id,
-            'purpose' => 'development_activity_suggestion',
-            'input_reference' => ['competency' => $competencyName, 'gap' => $gap],
-            'output_text' => $output,
-            'provider' => 'icl-heuristic-ai-v2',
-            'model' => 'gpt-4o-mini-compatible',
+            'purpose' => $purpose,
+            'input_reference' => array_merge($context, [
+                'structured' => $structured,
+                'used_fallback' => $usedFallback,
+            ]),
+            'output_text' => $formattedOutput,
+            'provider' => $providerUsed,
+            'model' => $modelUsed,
             'status' => 'generated',
         ]);
 
         return [
             'id' => $generation->id,
-            'output' => $output,
+            'output' => $formattedOutput,
+            'summary' => $structured['summary'],
+            'recommended_activities' => $structured['recommended_activities'],
+            'provider' => $providerUsed,
+            'model' => $modelUsed,
+            'used_fallback' => $usedFallback,
+            'ai_consent' => $allowExternal,
             'status' => $generation->status,
         ];
+    }
+
+    public function acceptSuggestion(User $user, AiGeneration $generation, Career $career, ?array $editedPayload = null): ?DevelopmentActivity
+    {
+        $inputRef = is_array($generation->input_reference) ? $generation->input_reference : [];
+        $activities = data_get($inputRef, 'structured.recommended_activities', []);
+        $first = $activities[0] ?? null;
+
+        $competencyId = $editedPayload['competency_id']
+            ?? ($inputRef['competency_id'] ?? null)
+            ?? $career->competencies()->first()?->id
+            ?? Competency::first()?->id;
+
+        $title = $editedPayload['title'] ?? ($first['title'] ?? 'Tindak Lanjut Saran AI');
+        $description = $editedPayload['description'] ?? ($first['description'] ?? $generation->output_text);
+        $expectedEvidence = $editedPayload['expected_evidence'] ?? ($first['expected_evidence'] ?? 'Repositori proyek atau sertifikat relevan');
+        $priority = $editedPayload['priority'] ?? ($first['priority'] ?? 'medium');
+        $weeks = (int) ($first['estimated_weeks'] ?? 2);
+
+        $created = null;
+        if ($competencyId) {
+            $plan = DevelopmentPlan::firstOrCreate(
+                ['user_id' => $user->id, 'career_id' => $career->id],
+                ['status' => 'active']
+            );
+
+            $created = DevelopmentActivity::create([
+                'plan_id' => $plan->id,
+                'competency_id' => $competencyId,
+                'title' => mb_substr((string) $title, 0, 255),
+                'description' => (string) $description,
+                'expected_evidence' => (string) $expectedEvidence,
+                'priority' => in_array($priority, ['high', 'medium', 'low'], true) ? $priority : 'medium',
+                'status' => 'in_progress',
+                'target_date' => now()->addWeeks(max(1, $weeks))->toDateString(),
+            ]);
+        }
+
+        $generation->update([
+            'status' => $editedPayload ? 'edited' : 'accepted',
+            'output_text' => $editedPayload['description'] ?? $generation->output_text,
+        ]);
+
+        return $created;
+    }
+
+    public function rejectSuggestion(AiGeneration $generation): void
+    {
+        $generation->update(['status' => 'rejected']);
+    }
+
+    private function renderPlainText(string $competencyName, float $gap, array $structured): string
+    {
+        $lines = [
+            "Ringkasan Saran untuk {$competencyName} (Selisih Gap: {$gap}):",
+            $structured['summary'] ?? '',
+        ];
+
+        $activities = $structured['recommended_activities'] ?? [];
+        if (! empty($activities)) {
+            $lines[] = '';
+            $lines[] = 'Rekomendasi Aktivitas:';
+            foreach ($activities as $idx => $act) {
+                $num = $idx + 1;
+                $lines[] = "{$num}. {$act['title']} (Prioritas: {$act['priority']}, Estimasi: {$act['estimated_weeks']} minggu)";
+                $lines[] = "   Langkah: {$act['description']}";
+                $lines[] = "   Ekspektasi Bukti: {$act['expected_evidence']}";
+            }
+        }
+
+        return implode("\n", $lines);
     }
 }

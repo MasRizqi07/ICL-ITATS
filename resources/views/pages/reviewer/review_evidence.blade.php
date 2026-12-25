@@ -1,104 +1,119 @@
 @extends('layouts.app')
 
-@section('title', 'Penilaian Bukti Mahasiswa - Reviewer ICL ITATS')
+@section('title', 'Penilaian Bukti Mahasiswa - ICL ITATS')
 
 @section('content')
-<div class="max-w-3xl mx-auto space-y-8 animate-fade-in-up">
+<div class="max-w-5xl space-y-6">
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+        <a href="{{ route('reviewer.index') }}" class="hover:text-blue-700 dark:hover:text-blue-400">Portal Penilaian</a>
+        <x-ui.icon name="chevron-right" class="w-3.5 h-3.5" />
+        <span class="font-semibold text-slate-900 dark:text-slate-100 truncate">{{ $evidence->title }}</span>
+    </nav>
 
-    <!-- Header Section -->
-    <div class="relative overflow-hidden bg-gradient-to-r from-teal-950 via-teal-900 to-slate-900 text-white p-6 sm:p-8 rounded-3xl shadow-lg border border-teal-800/30">
-        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-teal-500/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="relative z-10 space-y-2">
-            <div class="flex items-center space-x-2.5">
-                <span class="px-3 py-1 rounded-full text-xs font-bold bg-teal-500/30 text-teal-200 border border-teal-400/30">
-                    Form Evaluasi Reviewer Dosen
-                </span>
-                <span class="text-xs text-teal-200">Verifikasi Otoritatif</span>
-            </div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">{{ $evidence->title }}</h1>
-            <p class="text-xs sm:text-sm text-teal-100 max-w-2xl leading-relaxed">
-                Pengaju: <strong class="text-white">{{ $evidence->user->name }}</strong> ({{ $evidence->user->program ?? 'Teknik Informatika' }}) • Jenis Bukti: {{ strtoupper($evidence->type) }}
-            </p>
-        </div>
-    </div>
+    <x-ui.page-header
+        :context="'Pengaju: ' . $evidence->user->name . ' (' . ($evidence->user->program ?? 'ITATS') . ')'"
+        :title="$evidence->title"
+        :subtitle="'Jenis bukti: ' . strtoupper($evidence->type) . ' | Diserahkan ' . $evidence->created_at->format('d M Y, H:i')"
+    >
+        <x-slot:actions>
+            <x-ui.status-badge :status="$evidence->validation_status" />
+            <a href="{{ route('reviewer.students.show', $evidence->user_id) }}" class="btn-secondary text-xs">Profil Progres Mahasiswa</a>
+        </x-slot:actions>
+    </x-ui.page-header>
 
-    <!-- Evidence Details Box Card -->
-    <div class="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-line dark:border-slate-800 shadow-sm space-y-5">
-        <div>
-            <h3 class="font-extrabold text-slate-900 dark:text-white text-base">Deskripsi & Tautan Portofolio</h3>
-            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mt-2">
-                {{ $evidence->description }}
-            </p>
-        </div>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 space-y-5">
+            <section class="surface-card p-6 space-y-4">
+                <h2 class="text-base font-bold text-slate-900 dark:text-slate-50">Artefak & Deskripsi Kontribusi</h2>
+                <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{{ $evidence->description }}</p>
 
-        <div class="flex flex-wrap items-center gap-3 pt-2">
-            @if($evidence->source_url)
-                <a href="{{ $evidence->source_url }}" target="_blank" class="inline-flex items-center space-x-1.5 px-4 py-2 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-xl text-xs font-bold hover:bg-blue-100 transition">
-                    <span class="material-symbols-outlined text-sm">open_in_new</span>
-                    <span>Buka Tautan: {{ $evidence->source_url }}</span>
-                </a>
+                <div class="flex flex-wrap gap-2">
+                    @foreach($evidence->competencies as $comp)
+                        <span class="px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--bg-elevated)] text-slate-800 dark:text-slate-200">{{ $comp->name }}</span>
+                    @endforeach
+                </div>
+
+                <div class="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap gap-3">
+                    @if($evidence->source_url)
+                        <a href="{{ $evidence->source_url }}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs">
+                            <x-ui.icon name="external-link" class="w-4 h-4" />
+                            <span>Buka Tautan Portofolio</span>
+                        </a>
+                    @endif
+                    @if($evidence->storage_key)
+                        <a href="{{ route('evidence.download', $evidence->id) }}" class="btn-secondary text-xs">
+                            <x-ui.icon name="download" class="w-4 h-4" />
+                            <span>Unduh Berkas Bukti</span>
+                        </a>
+                    @endif
+                </div>
+            </section>
+
+            @if($errors->any())
+                <div role="alert" class="p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-900 dark:text-red-200 text-sm">
+                    {{ $errors->first() }}
+                </div>
             @endif
 
-            @if($evidence->storage_key)
-                <a href="{{ route('evidence.download', $evidence->id) }}" class="inline-flex items-center space-x-1.5 px-4 py-2 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold hover:bg-emerald-100 transition">
-                    <span class="material-symbols-outlined text-sm">download</span>
-                    <span>Unduh Berkas Privat Bukti (PDF/ZIP)</span>
-                </a>
-            @endif
+            <form action="{{ route('reviewer.evidence.review', $evidence->id) }}" method="POST" data-prevent-double-submit class="surface-card p-6 space-y-5">
+                @csrf
+                <h2 class="text-base font-bold text-slate-900 dark:text-slate-50">Keputusan Verifikasi Otoritatif</h2>
+
+                <fieldset class="space-y-2.5">
+                    <legend class="text-sm font-semibold text-slate-800 dark:text-slate-200">Status Validasi</legend>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="p-4 rounded-xl border border-[var(--border-strong)] flex items-start gap-3 has-[:checked]:border-teal-700 has-[:checked]:bg-teal-50/70 dark:has-[:checked]:border-teal-400 dark:has-[:checked]:bg-teal-950/40">
+                            <input type="radio" name="validation_status" value="verified" {{ old('validation_status', $evidence->validation_status === 'needs_revision' ? 'needs_revision' : 'verified') === 'verified' ? 'checked' : '' }} class="mt-1 w-4 h-4 text-teal-700"/>
+                            <span class="space-y-0.5">
+                                <strong class="text-sm font-bold text-slate-900 dark:text-slate-50 block">Terverifikasi</strong>
+                                <span class="text-xs text-slate-600 dark:text-slate-400 block">Bukti sah dan meningkatkan skor terverifikasi (+1.0).</span>
+                            </span>
+                        </label>
+                        <label class="p-4 rounded-xl border border-[var(--border-strong)] flex items-start gap-3 has-[:checked]:border-red-700 has-[:checked]:bg-red-50/70 dark:has-[:checked]:border-red-400 dark:has-[:checked]:bg-red-950/40">
+                            <input type="radio" name="validation_status" value="needs_revision" {{ old('validation_status', $evidence->validation_status) === 'needs_revision' ? 'checked' : '' }} class="mt-1 w-4 h-4 text-red-700"/>
+                            <span class="space-y-0.5">
+                                <strong class="text-sm font-bold text-slate-900 dark:text-slate-50 block">Perlu Revisi</strong>
+                                <span class="text-xs text-slate-600 dark:text-slate-400 block">Bukti belum memadai atau tautan tidak dapat diverifikasi.</span>
+                            </span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <div class="space-y-1.5">
+                    <label for="reviewer_note" class="block text-sm font-semibold text-slate-800 dark:text-slate-200">Umpan Balik & Catatan Penilaian</label>
+                    <textarea id="reviewer_note" name="reviewer_note" rows="4" required placeholder="Tuliskan catatan spesifik mengenai kualitas bukti atau langkah perbaikan yang perlu dilakukan mahasiswa..." class="form-input min-h-[110px]">{{ old('reviewer_note', $evidence->reviewer_note) }}</textarea>
+                </div>
+
+                <div class="pt-3 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row justify-between gap-3">
+                    <a href="{{ route('reviewer.index') }}" class="btn-secondary">Kembali ke Antrean</a>
+                    <button type="submit" class="btn-primary">Simpan Keputusan & Perbarui Snapshot</button>
+                </div>
+            </form>
         </div>
 
-        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-            <span class="text-slate-500 dark:text-slate-400">
-                Kompetensi yang Didukung: <strong class="text-slate-800 dark:text-slate-200">{{ $evidence->competencies->pluck('name')->implode(', ') }}</strong>
-            </span>
-            <span class="text-slate-400">
-                Diserahkan: {{ date('d M Y', strtotime($evidence->created_at)) }}
-            </span>
-        </div>
-    </div>
-
-    <!-- Verification Decision Form Card -->
-    <form action="{{ route('reviewer.evidence.review', $evidence->id) }}" method="POST" class="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-line dark:border-slate-800 shadow-sm space-y-6">
-        @csrf
-
-        <div class="space-y-3">
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Keputusan Verifikasi Status <span class="text-red-500">*</span></label>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label class="p-4 border border-slate-200 dark:border-slate-700 rounded-2xl cursor-pointer flex items-center space-x-3 hover:bg-teal-50/50 dark:hover:bg-slate-800 transition group has-checked:border-teal-600 has-checked:bg-teal-50/30 dark:has-checked:bg-teal-900/20">
-                    <input type="radio" name="validation_status" value="verified" checked class="h-4 w-4 text-teal-600 focus:ring-teal-500">
-                    <div>
-                        <strong class="text-xs font-bold text-slate-900 dark:text-white block">Terverifikasi (Verified)</strong>
-                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Bukti valid & layak meningkatkan tingkat level</span>
+        <aside class="lg:col-span-5 space-y-5">
+            <div class="surface-card p-5 space-y-4">
+                <h2 class="text-sm font-bold text-slate-900 dark:text-slate-50">Konteks Karier Mahasiswa</h2>
+                @if($studentCareer)
+                    <p class="text-xs text-slate-600 dark:text-slate-400">Target Karier: <strong class="text-slate-900 dark:text-slate-100">{{ $studentCareer->name }}</strong></p>
+                    <div class="space-y-3">
+                        @foreach($studentGaps as $g)
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-medium text-slate-800 dark:text-slate-200 truncate pr-2">{{ $g['name'] }}</span>
+                                    <span class="num-tabular text-slate-600 dark:text-slate-400 shrink-0">{{ number_format($g['current_level'], 1) }}/{{ number_format($g['required_level'], 1) }}</span>
+                                </div>
+                                <div class="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                                    <div class="h-full bg-blue-700 dark:bg-blue-400" style="width: {{ min(100, ($g['current_level'] / 5) * 100) }}%"></div>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
-                </label>
-
-                <label class="p-4 border border-slate-200 dark:border-slate-700 rounded-2xl cursor-pointer flex items-center space-x-3 hover:bg-amber-50/50 dark:hover:bg-slate-800 transition group has-checked:border-amber-600 has-checked:bg-amber-50/30 dark:has-checked:bg-amber-900/20">
-                    <input type="radio" name="validation_status" value="needs_revision" class="h-4 w-4 text-amber-600 focus:ring-amber-500">
-                    <div>
-                        <strong class="text-xs font-bold text-slate-900 dark:text-white block">Perlu Revisi</strong>
-                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Bukti belum mencukupi atau tautan tidak dapat diakses</span>
-                    </div>
-                </label>
+                @else
+                    <p class="text-xs text-slate-600 dark:text-slate-400">Mahasiswa belum menetapkan target karier aktif.</p>
+                @endif
             </div>
-        </div>
-
-        <div class="space-y-1.5">
-            <label for="reviewer_note" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Umpan Balik & Catatan Dosen Reviewer <span class="text-red-500">*</span></label>
-            <textarea id="reviewer_note" name="reviewer_note" rows="4" required
-                class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-600 focus:border-teal-600 outline-none transition"
-                placeholder="Tuliskan apresiasi, masukan pengayaan, atau alasan revisi bagi mahasiswa..."></textarea>
-        </div>
-
-        <div class="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
-            <a href="{{ route('reviewer.index') }}" class="px-6 py-3 text-xs font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition">
-                Kembali ke Antrean
-            </a>
-            <button type="submit" class="px-8 py-3.5 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow-md transition hover-lift flex items-center space-x-2">
-                <span>Simpan Keputusan Penilaian</span>
-                <span class="material-symbols-outlined text-base">check</span>
-            </button>
-        </div>
-    </form>
-
+        </aside>
+    </div>
 </div>
 @endsection

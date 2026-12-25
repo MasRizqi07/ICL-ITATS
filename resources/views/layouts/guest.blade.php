@@ -3,103 +3,129 @@
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>@yield('title', 'ICL ITATS - Institutional Career Learning')</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}"/>
+    <title>@yield('title', 'ICL ITATS: Institutional Career Learning')</title>
 
-    <!-- Immediate Dark Mode Script in Head to Prevent Flicker (FOUC) -->
     <script>
         (function() {
             const savedTheme = localStorage.getItem('color-theme');
             const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if (savedTheme === 'dark' || (!savedTheme && systemDark)) {
-                document.documentElement.classList.add('dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-            }
+            document.documentElement.classList.toggle('dark', savedTheme === 'dark' || (!savedTheme && systemDark));
         })();
     </script>
 
-    <!-- Favicon & Brand Icons -->
     <link rel="icon" type="image/png" href="{{ asset('images/mark.png') }}"/>
-    <link rel="shortcut icon" href="{{ asset('images/mark.png') }}" type="image/x-icon"/>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"/>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    @stack('styles')
 </head>
-<body class="h-full flex flex-col bg-canvas dark:bg-slate-950 text-ink dark:text-slate-100 transition-colors duration-300 antialiased selection:bg-blue-600 selection:text-white">
-    <!-- Navbar -->
-    <nav class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-line dark:border-slate-800 sticky top-0 z-50 transition-colors duration-300">
-        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <a href="{{ route('landing') }}" class="flex items-center space-x-2.5 group">
-                <img src="{{ asset('images/mark.png') }}" alt="ICL ITATS Mark" class="w-10 h-10 object-contain drop-shadow-xs group-hover:scale-105 transition-transform duration-200">
-                <div class="leading-tight">
-                    <span class="font-extrabold text-slate-900 dark:text-white text-base tracking-tight block">ICL ITATS</span>
-                    <span class="text-xs text-slate-500 dark:text-slate-400 block font-normal">Career Intelligence Platform</span>
-                </div>
-            </a>
+<body class="min-h-full flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased">
+    <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
 
-            <div class="hidden md:flex items-center space-x-6 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                <a href="{{ route('landing') }}" class="hover:text-blue-600 dark:hover:text-blue-400 transition">Beranda</a>
-                <a href="{{ route('flow') }}" class="hover:text-blue-600 dark:hover:text-blue-400 transition">Alur Platform</a>
-                <a href="{{ route('about') }}" class="hover:text-blue-600 dark:hover:text-blue-400 transition">Tentang ICL ITATS</a>
-                <a href="{{ route('help') }}" class="hover:text-blue-600 dark:hover:text-blue-400 transition">Panduan</a>
-                <a href="{{ route('support') }}" class="hover:text-blue-600 dark:hover:text-blue-400 transition">Kontak Support</a>
+    @php
+        $isDemoEnv = app()->environment(['local', 'testing', 'demo']) || config('app.debug');
+    @endphp
+
+    <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-[var(--border-subtle)]">
+        <div class="max-w-[1200px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <button type="button" data-drawer-open="guest-mobile-drawer" aria-expanded="false" aria-controls="guest-mobile-drawer" aria-label="Buka menu navigasi" class="md:hidden inline-flex items-center gap-1 px-2 min-h-11 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold shrink-0">
+                    <x-ui.icon name="menu" class="w-5 h-5" />
+                    <span>Menu</span>
+                </button>
+
+                <a href="{{ route('landing') }}" class="flex items-center gap-2 min-w-0">
+                    <img src="{{ asset('images/mark.png') }}" alt="Logo ICL ITATS" width="32" height="32" class="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0"/>
+                    <div class="leading-tight min-w-0">
+                        <span class="font-display font-bold text-slate-900 dark:text-white text-sm sm:text-base tracking-tight block truncate">ICL ITATS</span>
+                        <span class="text-xs text-slate-600 dark:text-slate-400 hidden sm:block">Career Intelligence Platform</span>
+                    </div>
+                </a>
             </div>
 
-            <div class="flex items-center space-x-3">
-                <!-- Dark Mode Toggle Button for Guest Pages -->
-                <button id="guest-theme-toggle" type="button" aria-label="Toggle Theme" class="p-2 text-slate-500 hover:text-slate-700 dark:text-slate-300 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors duration-200 active:scale-95">
-                    <span class="material-symbols-outlined text-xl dark:hidden text-slate-700">dark_mode</span>
-                    <span class="material-symbols-outlined text-xl hidden dark:block text-amber-400">light_mode</span>
+            <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-700 dark:text-slate-300" aria-label="Navigasi publik">
+                <a href="{{ route('landing') }}" class="hover:text-blue-700 dark:hover:text-blue-400 transition-colors {{ request()->routeIs('landing') ? 'text-blue-700 dark:text-blue-400 font-semibold' : '' }}">Beranda</a>
+                <a href="{{ route('flow') }}" class="hover:text-blue-700 dark:hover:text-blue-400 transition-colors {{ request()->routeIs('flow') ? 'text-blue-700 dark:text-blue-400 font-semibold' : '' }}">Alur Platform</a>
+                <a href="{{ route('about') }}" class="hover:text-blue-700 dark:hover:text-blue-400 transition-colors {{ request()->routeIs('about') ? 'text-blue-700 dark:text-blue-400 font-semibold' : '' }}">Tentang</a>
+                <a href="{{ route('help') }}" class="hover:text-blue-700 dark:hover:text-blue-400 transition-colors {{ request()->routeIs('help') ? 'text-blue-700 dark:text-blue-400 font-semibold' : '' }}">Panduan</a>
+                <a href="{{ route('support') }}" class="hover:text-blue-700 dark:hover:text-blue-400 transition-colors {{ request()->routeIs('support') ? 'text-blue-700 dark:text-blue-400 font-semibold' : '' }}">Dukungan</a>
+            </nav>
+
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button type="button" data-theme-toggle aria-label="Ganti mode terang atau gelap" aria-pressed="false" class="inline-flex items-center justify-center w-11 h-11 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0">
+                    <x-ui.icon name="moon" class="w-5 h-5 dark:hidden" />
+                    <x-ui.icon name="sun" class="w-5 h-5 hidden dark:block text-amber-300" />
                 </button>
 
                 @auth
-                    <a href="{{ route('dashboard') }}" class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition">
-                        Buka Dashboard
-                    </a>
+                    <a href="{{ route('dashboard') }}" class="btn-primary px-3 sm:px-4 text-xs sm:text-sm whitespace-nowrap">Dashboard</a>
                 @else
-                    <a href="{{ route('login') }}" class="px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-blue-600 transition">
-                        Masuk
-                    </a>
-                    <a href="{{ route('login.quick', 'student') }}" class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition">
-                        Coba Demo Mahasiswa
-                    </a>
+                    <a href="{{ route('login') }}" class="btn-secondary hidden sm:inline-flex">Masuk</a>
+                    @if($isDemoEnv)
+                        <a href="{{ route('login.quick', 'student') }}" class="btn-primary px-3 sm:px-4 text-xs sm:text-sm whitespace-nowrap">Demo</a>
+                    @else
+                        <a href="{{ route('login') }}" class="btn-primary sm:hidden px-3 text-xs whitespace-nowrap">Masuk</a>
+                    @endif
                 @endauth
             </div>
         </div>
-    </nav>
+    </header>
 
-    <!-- Main Section -->
-    <main class="flex-1">
+    <!-- Guest Mobile Drawer -->
+    <div id="guest-mobile-drawer" data-drawer class="hidden fixed inset-0 z-50 bg-slate-950/65" role="dialog" aria-modal="true" aria-label="Menu navigasi publik">
+        <div class="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] p-4 flex flex-col justify-between overflow-y-auto">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+                    <span class="font-display font-bold text-slate-900 dark:text-white">Menu ICL ITATS</span>
+                    <button type="button" data-drawer-close aria-label="Tutup menu" class="inline-flex items-center justify-center w-11 h-11 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <x-ui.icon name="x" class="w-5 h-5" />
+                    </button>
+                </div>
+
+                <nav class="space-y-1 text-sm font-medium" aria-label="Tautan publik seluler">
+                    <a href="{{ route('landing') }}" class="flex items-center min-h-11 px-3 rounded-lg text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Beranda</a>
+                    <a href="{{ route('flow') }}" class="flex items-center min-h-11 px-3 rounded-lg text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Alur Platform</a>
+                    <a href="{{ route('about') }}" class="flex items-center min-h-11 px-3 rounded-lg text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Tentang ICL ITATS</a>
+                    <a href="{{ route('help') }}" class="flex items-center min-h-11 px-3 rounded-lg text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Panduan & FAQ</a>
+                    <a href="{{ route('support') }}" class="flex items-center min-h-11 px-3 rounded-lg text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Kontak Dukungan</a>
+                </nav>
+            </div>
+
+            <div class="pt-4 border-t border-[var(--border-subtle)] space-y-2">
+                @auth
+                    <a href="{{ route('dashboard') }}" class="btn-primary w-full">Buka Dashboard</a>
+                @else
+                    <a href="{{ route('login') }}" class="btn-secondary w-full">Masuk Akun</a>
+                    @if($isDemoEnv)
+                        <a href="{{ route('login.quick', 'student') }}" class="btn-primary w-full">Coba Demo Mahasiswa</a>
+                    @endif
+                @endauth
+            </div>
+        </div>
+    </div>
+
+    <main id="main-content" class="flex-1">
         @yield('content')
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-white dark:bg-slate-900 border-t border-line dark:border-slate-800 py-8 text-center text-xs text-slate-500 dark:text-slate-400 transition-colors duration-300">
-        <div class="max-w-[1200px] mx-auto px-4">
-            <p>© 2026 ICL ITATS — Gemastik XIX Software Development Competition. Hak Cipta Dilindungi Undang-Undang.</p>
+    <footer class="bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] py-8 mt-12">
+        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-400">
+            <div class="space-y-1">
+                <p class="font-display font-bold text-slate-900 dark:text-slate-100 text-sm">ICL ITATS</p>
+                <p>Platform Career Intelligence Universitas untuk GEMASTIK XIX 2026 (Institut Teknologi Adhi Tama Surabaya).</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 font-medium">
+                <a href="{{ route('flow') }}" class="hover:text-blue-700 dark:hover:text-blue-400">Alur Platform</a>
+                <a href="{{ route('about') }}" class="hover:text-blue-700 dark:hover:text-blue-400">Tentang</a>
+                <a href="{{ route('help') }}" class="hover:text-blue-700 dark:hover:text-blue-400">Panduan</a>
+                <a href="{{ route('support') }}" class="hover:text-blue-700 dark:hover:text-blue-400">Dukungan</a>
+            </div>
         </div>
     </footer>
 
-    <!-- Theme Toggle Handler -->
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const toggleBtn = document.getElementById('guest-theme-toggle');
-            if (toggleBtn) {
-                toggleBtn.addEventListener('click', function() {
-                    if (document.documentElement.classList.contains('dark')) {
-                        document.documentElement.classList.remove('dark');
-                        localStorage.setItem('color-theme', 'light');
-                    } else {
-                        document.documentElement.classList.add('dark');
-                        localStorage.setItem('color-theme', 'dark');
-                    }
-                });
-            }
-        });
-    </script>
+    @stack('scripts')
 </body>
 </html>

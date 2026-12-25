@@ -17,8 +17,14 @@ class GapAnalysisController extends Controller
     {
         $user = Auth::user();
         $career = $this->getCurrentCareer($request);
-        $gaps = $this->scoringService->calculateGap($user, $career);
 
-        return view('pages.gap.index', compact('career', 'gaps'));
+        if (! $career) {
+            return redirect()->route('careers.index')->with('error', 'Pilih target karier untuk melihat analisis skill gap.');
+        }
+
+        $gaps = $this->scoringService->calculateGap($user, $career);
+        $summary = $this->scoringService->summarizeReadiness($gaps);
+
+        return view('pages.gap.index', compact('career', 'gaps', 'summary'));
     }
 }

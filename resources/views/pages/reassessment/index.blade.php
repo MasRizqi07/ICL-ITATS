@@ -3,144 +3,179 @@
 @section('title', 'Riwayat Penilaian Ulang (Reassessment) - ICL ITATS')
 
 @section('content')
-<div class="space-y-8 animate-fade-in-up">
-
-    <!-- Header Section -->
-    <div class="relative overflow-hidden bg-gradient-to-r from-purple-950 via-slate-900 to-indigo-950 text-white p-6 sm:p-8 rounded-3xl shadow-lg border border-purple-800/30">
-        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-purple-500/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div>
-                <div class="flex items-center space-x-3">
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Riwayat Penilaian Ulang (Reassessment) 🔄</h1>
-                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-500/30 text-purple-200 border border-purple-400/30">
-                        Snapshot Engine
-                    </span>
-                </div>
-                <p class="text-xs sm:text-sm text-purple-100 mt-2 max-w-2xl leading-relaxed">
-                    Catatan *snapshot* terenkripsi permanen yang memperlihatkan grafik rekam jejak pertumbuhan kompetensi (*before vs after*) setiap kali ada bukti baru yang terverifikasi.
-                </p>
-            </div>
-            <form action="{{ route('reassessments.trigger') }}" method="POST" class="shrink-0">
+<div class="space-y-6">
+    <x-ui.page-header
+        :context="'Target Karier: ' . $career->name . ' | Append-Only Snapshot Ledger'"
+        title="Riwayat Penilaian Ulang (Reassessment)"
+        subtitle="Bandingkan perubahan level kompetensi sebelum dan sesudah bukti baru masuk. Snapshot lama tidak pernah ditimpa."
+    >
+        <x-slot:actions>
+            <a href="{{ route('reassessments.export') }}" class="btn-secondary">
+                <x-ui.icon name="printer" class="w-4 h-4" />
+                <span>Ekspor Ringkasan</span>
+            </a>
+            <form action="{{ route('reassessments.trigger') }}" method="POST" data-prevent-double-submit>
                 @csrf
-                <button type="submit" class="px-5 py-2.5 bg-purple-500 hover:bg-purple-600 text-slate-950 text-xs font-extrabold rounded-xl shadow-md transition hover-lift flex items-center space-x-2">
-                    <span class="material-symbols-outlined text-base">published_with_changes</span>
-                    <span>Trigger Snapshot Baru</span>
+                <button type="submit" class="btn-primary">
+                    <x-ui.icon name="refresh" class="w-4 h-4" />
+                    <span>Rekam Snapshot Baru</span>
                 </button>
             </form>
-        </div>
-    </div>
+        </x-slot:actions>
+    </x-ui.page-header>
 
-    <!-- Snapshot Metadata KPI Cards -->
     @if($latestSnapshot)
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs hover-lift">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Versi Snapshot Aktif</span>
-                    <span class="p-2 rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-900/40 dark:text-purple-400">
-                        <span class="material-symbols-outlined text-xl">history</span>
-                    </span>
-                </div>
-                <div class="text-3xl font-extrabold text-purple-600 dark:text-purple-400 mt-3">v{{ $latestSnapshot->rule_version }}.0</div>
-                <span class="text-[11px] text-slate-400 font-medium">Dirilis: {{ date('d M Y, H:i', strtotime($latestSnapshot->completed_at)) }}</span>
+        <!-- Snapshot Selector & KPI Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-5 surface-card p-5 space-y-4">
+                <h2 class="text-sm font-bold text-slate-900 dark:text-slate-50">Pilih Snapshot untuk Dibandingkan</h2>
+                <form method="GET" action="{{ route('reassessments.index') }}" class="space-y-3">
+                    <div class="space-y-1">
+                        <label for="compare-current" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Snapshot Sesudah (Aktif)</label>
+                        <select id="compare-current" name="current" class="form-input text-xs">
+                            @foreach($reassessments as $idx => $r)
+                                <option value="{{ $r->id }}" {{ $latestSnapshot->id === $r->id ? 'selected' : '' }}>
+                                    #{{ $reassessments->count() - $idx }} | {{ $r->completed_at?->format('d M Y, H:i') }} ({{ $r->rule_version }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label for="compare-previous" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Snapshot Sebelum (Pembanding)</label>
+                        <select id="compare-previous" name="previous" class="form-input text-xs">
+                            <option value="">Tanpa pembanding</option>
+                            @foreach($reassessments as $idx => $r)
+                                <option value="{{ $r->id }}" {{ $previousSnapshot && $previousSnapshot->id === $r->id ? 'selected' : '' }}>
+                                    #{{ $reassessments->count() - $idx }} | {{ $r->completed_at?->format('d M Y, H:i') }} ({{ $r->rule_version }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-secondary w-full text-xs">Terapkan Perbandingan</button>
+                </form>
             </div>
 
-            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs hover-lift">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Indikator Terekam</span>
-                    <span class="p-2 rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400">
-                        <span class="material-symbols-outlined text-xl">dataset</span>
-                    </span>
+            <!-- Longitudinal SVG Progress Chart -->
+            <div class="lg:col-span-7 surface-card p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-slate-50">Tren Rata-rata Level Kompetensi Antar Snapshot</h2>
+                        <p class="text-xs text-slate-600 dark:text-slate-400">Menjawab: apakah skor rata-rata mendekati target karier dari waktu ke waktu?</p>
+                    </div>
+                    <span class="num-tabular text-xs font-semibold text-slate-600 dark:text-slate-400">{{ count($timelineSeries) }} snapshot</span>
                 </div>
-                <div class="text-3xl font-extrabold text-slate-900 dark:text-white mt-3">{{ $latestSnapshot->snapshots->count() }} Standar</div>
-                <span class="text-[11px] text-slate-400 font-medium">Standar Karier {{ $career->name }}</span>
-            </div>
 
-            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs hover-lift">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Rata-rata Skor Level</span>
-                    <span class="p-2 rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400">
-                        <span class="material-symbols-outlined text-xl">trending_up</span>
-                    </span>
-                </div>
-                @php
-                    $avgCurr = $latestSnapshot->snapshots->avg('current_level');
-                @endphp
-                <div class="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-3">{{ number_format($avgCurr, 1) }} / 5.0</div>
-                <span class="text-[11px] text-slate-400 font-medium">Tingkat Kemampuan Riil</span>
+                @if(count($timelineSeries) >= 1)
+                    @php
+                        $chartW = 560;
+                        $chartH = 160;
+                        $padX = 36;
+                        $padY = 18;
+                        $plotW = $chartW - ($padX * 2);
+                        $plotH = $chartH - ($padY * 2);
+                        $countSeries = count($timelineSeries);
+                        $pointsCurr = [];
+                        $pointsReq = [];
+                        foreach ($timelineSeries as $i => $pt) {
+                            $x = $countSeries > 1 ? $padX + ($i / ($countSeries - 1)) * $plotW : $padX + ($plotW / 2);
+                            $yCurr = $padY + $plotH - (min(5, max(0, $pt['avg_current'])) / 5) * $plotH;
+                            $yReq = $padY + $plotH - (min(5, max(0, $pt['avg_required'])) / 5) * $plotH;
+                            $pointsCurr[] = ['x' => round($x, 1), 'y' => round($yCurr, 1), 'val' => $pt['avg_current'], 'label' => $pt['label']];
+                            $pointsReq[] = ['x' => round($x, 1), 'y' => round($yReq, 1), 'val' => $pt['avg_required']];
+                        }
+                        $polylineCurr = collect($pointsCurr)->map(fn ($p) => "{$p['x']},{$p['y']}")->implode(' ');
+                        $polylineReq = collect($pointsReq)->map(fn ($p) => "{$p['x']},{$p['y']}")->implode(' ');
+                    @endphp
+                    <div class="overflow-x-auto">
+                        <svg viewBox="0 0 {{ $chartW }} {{ $chartH + 22 }}" class="w-full min-w-[360px] h-auto" role="img" aria-label="Grafik tren rata-rata skor kompetensi antar snapshot">
+                            @foreach([0, 2.5, 5] as $tick)
+                                @php $ty = round($padY + $plotH - ($tick / 5) * $plotH, 1); @endphp
+                                <line x1="{{ $padX }}" y1="{{ $ty }}" x2="{{ $chartW - $padX }}" y2="{{ $ty }}" stroke="currentColor" stroke-opacity="0.15" stroke-dasharray="3 3" />
+                                <text x="6" y="{{ $ty + 4 }}" font-size="10" fill="currentColor" opacity="0.7" class="num-tabular">{{ number_format($tick, 1) }}</text>
+                            @endforeach
+
+                            @if($countSeries > 1)
+                                <polyline fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="4 4" points="{{ $polylineReq }}" />
+                                <polyline fill="none" stroke="var(--accent-primary)" stroke-width="2.5" points="{{ $polylineCurr }}" />
+                            @endif
+
+                            @foreach($pointsCurr as $p)
+                                <circle cx="{{ $p['x'] }}" cy="{{ $p['y'] }}" r="4.5" fill="var(--accent-primary)" />
+                                <text x="{{ $p['x'] }}" y="{{ $p['y'] - 8 }}" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" class="num-tabular">{{ number_format($p['val'], 2) }}</text>
+                                <text x="{{ $p['x'] }}" y="{{ $chartH + 14 }}" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.75">{{ $p['label'] }}</text>
+                            @endforeach
+                        </svg>
+                    </div>
+                @endif
             </div>
         </div>
 
-        <!-- Latest Snapshot Detailed Table -->
-        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-line dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+        <!-- Before vs After Comparison Table -->
+        <section class="surface-card p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
                 <div>
-                    <h3 class="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
-                        Rincian Matriks Snapshot Terkini (v{{ $latestSnapshot->rule_version }}.0)
-                    </h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Rekam data kemampuan yang dikunci dan dapat diaudit oleh asesor universitas.</p>
+                    <h2 class="text-base font-bold text-slate-900 dark:text-slate-50">
+                        Perbandingan Before / After ({{ $latestSnapshot->rule_version }})
+                    </h2>
+                    <p class="text-xs text-slate-600 dark:text-slate-400">
+                        Dirilis {{ $latestSnapshot->completed_at?->format('d M Y, H:i') }}
+                        @if($previousSnapshot)
+                            dibandingkan dengan snapshot {{ $previousSnapshot->completed_at?->format('d M Y, H:i') }}
+                        @endif
+                    </p>
                 </div>
-                <span class="px-3 py-1 bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 font-extrabold text-xs rounded-full inline-flex items-center space-x-1">
-                    <span class="material-symbols-outlined text-xs">verified</span>
-                    <span>Snapshot Aktif</span>
-                </span>
+                <x-ui.status-badge status="terverifikasi" label="Snapshot Terkunci" />
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
-                        <tr>
-                            <th class="py-3.5 px-4">Nama Kompetensi</th>
-                            <th class="py-3.5 px-4">Required Target</th>
-                            <th class="py-3.5 px-4">Current Level</th>
-                            <th class="py-3.5 px-4">Skill Gap</th>
-                            <th class="py-3.5 px-4">Ringkasan Bukti</th>
-                            <th class="py-3.5 px-4">Penjelasan Engine</th>
+                <table class="w-full text-left text-sm border-collapse min-w-[680px]">
+                    <thead>
+                        <tr class="border-b border-[var(--border-subtle)] text-xs font-semibold text-slate-600 dark:text-slate-400">
+                            <th class="py-3 pr-4">Kompetensi</th>
+                            <th class="py-3 px-3">Target</th>
+                            <th class="py-3 px-3">Sebelum</th>
+                            <th class="py-3 px-3">Sesudah</th>
+                            <th class="py-3 px-3">Delta</th>
+                            <th class="py-3 px-3">Status</th>
+                            <th class="py-3 pl-3">Ringkasan Bukti</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                        @foreach($latestSnapshot->snapshots as $snap)
-                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
-                                <td class="py-4 px-4 font-bold text-slate-900 dark:text-white">
-                                    {{ $snap->competency->name }}
+                    <tbody class="divide-y divide-[var(--border-subtle)]">
+                        @foreach($comparisonRows as $row)
+                            <tr>
+                                <td class="py-3.5 pr-4 font-semibold text-slate-900 dark:text-slate-100">{{ $row['competency_name'] }}</td>
+                                <td class="py-3.5 px-3 num-tabular">{{ number_format($row['required_level'], 1) }}</td>
+                                <td class="py-3.5 px-3 num-tabular text-slate-600 dark:text-slate-400">
+                                    {{ $row['previous_level'] !== null ? number_format($row['previous_level'], 1) : '-' }}
                                 </td>
-                                <td class="py-4 px-4 font-extrabold text-slate-700 dark:text-slate-200">
-                                    {{ number_format($snap->required_level, 1) }}
-                                </td>
-                                <td class="py-4 px-4 font-extrabold text-blue-600 dark:text-blue-400">
-                                    {{ number_format($snap->current_level, 1) }}
-                                </td>
-                                <td class="py-4 px-4">
-                                    @if($snap->gap > 0)
-                                        <span class="px-2.5 py-1 bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 font-bold text-[11px] rounded-lg">
-                                            -{{ number_format($snap->gap, 1) }}
-                                        </span>
+                                <td class="py-3.5 px-3 num-tabular font-bold text-blue-700 dark:text-blue-400">{{ number_format($row['current_level'], 1) }}</td>
+                                <td class="py-3.5 px-3 num-tabular font-semibold">
+                                    @if($row['delta_level'] === null)
+                                        <span class="text-slate-500">Baseline</span>
+                                    @elseif($row['delta_level'] > 0)
+                                        <span class="text-teal-700 dark:text-teal-300">+{{ number_format($row['delta_level'], 1) }}</span>
+                                    @elseif($row['delta_level'] < 0)
+                                        <span class="text-red-700 dark:text-red-300">{{ number_format($row['delta_level'], 1) }}</span>
                                     @else
-                                        <span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 font-bold text-[11px] rounded-lg">
-                                            0.0 (Memenuhi)
-                                        </span>
+                                        <span class="text-slate-600 dark:text-slate-400">0.0</span>
                                     @endif
                                 </td>
-                                <td class="py-4 px-4 text-slate-600 dark:text-slate-300">
-                                    {{ $snap->evidence_summary }}
-                                </td>
-                                <td class="py-4 px-4 text-slate-500 dark:text-slate-400">
-                                    {{ $snap->explanation }}
-                                </td>
+                                <td class="py-3.5 px-3"><x-ui.status-badge :status="$row['status']" /></td>
+                                <td class="py-3.5 pl-3 text-xs text-slate-600 dark:text-slate-400">{{ $row['evidence_summary'] }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
-        </div>
+        </section>
     @else
-        <div class="bg-white dark:bg-slate-900 p-12 text-center rounded-3xl border border-line dark:border-slate-800 space-y-4">
-            <span class="material-symbols-outlined text-5xl text-slate-300 dark:text-slate-600">history_toggle_off</span>
-            <div>
-                <h4 class="font-bold text-slate-900 dark:text-white text-base">Belum Ada Snapshot Tersimpan</h4>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Selesaikan asesmen mandiri atau klik Trigger Snapshot Baru untuk mengunci snapshot pertama Anda.</p>
-            </div>
-        </div>
+        <x-ui.empty-state
+            icon="history"
+            title="Belum ada reassessment snapshot"
+            description="Selesaikan asesmen mandiri atau tekan Rekam Snapshot Baru untuk menyimpan baseline pertama Anda."
+            :actionHref="route('assessment.show')"
+            actionLabel="Kerjakan Asesmen Mandiri"
+        />
     @endif
-
 </div>
 @endsection

@@ -18,6 +18,13 @@ class Reassessment extends Model
         'completed_at',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'completed_at' => 'datetime',
+        ];
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
@@ -36,5 +43,10 @@ class Reassessment extends Model
     public function snapshots()
     {
         return $this->hasMany(CompetencySnapshot::class, 'reassessment_id');
+    }
+
+    public function diffs()
+    {
+        return $this->hasMany(ReassessmentDiffProjection::class, 'reassessment_id');
     }
 }

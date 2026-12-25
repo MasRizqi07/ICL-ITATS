@@ -3,36 +3,22 @@
 @section('title', '500 Kendala Server - ICL ITATS')
 
 @section('content')
-<div class="min-h-[75vh] flex items-center justify-center p-6">
-    <div class="w-full max-w-lg text-center space-y-6 bg-white dark:bg-slate-900 p-8 sm:p-10 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl animate-fade-in-up">
-        
-        <div class="w-20 h-20 mx-auto rounded-3xl bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400 flex items-center justify-center shadow-md">
-            <span class="material-symbols-outlined text-4xl">dns</span>
+<div class="max-w-lg mx-auto px-4 py-16 sm:py-24">
+    <div class="surface-card p-8 text-center space-y-5">
+        <div class="w-14 h-14 mx-auto rounded-xl bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300 flex items-center justify-center">
+            <x-ui.icon name="alert-circle" class="w-7 h-7" />
         </div>
-
         <div class="space-y-2">
-            <span class="px-3 py-1 rounded-full text-xs font-bold bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300">
-                Galat 500 • Server Exception
-            </span>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                Terjadi Kendala Teknis
-            </h1>
-            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
-                Server sedang mengalami kendala sementara saat memproses permintaan Anda. Silakan muat ulang halaman atau hubungi pengelola platform.
+            <p class="num-tabular text-xs font-semibold text-red-700 dark:text-red-300">Galat 500</p>
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-50">Terjadi Kendala Teknis</h1>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Server mengalami kendala saat memproses permintaan Anda. Muat ulang halaman atau laporkan melalui Kontak Dukungan.
             </p>
         </div>
-
-        <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <button onclick="window.location.reload()" class="w-full sm:w-auto px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md transition hover-lift flex items-center justify-center space-x-2">
-                <span class="material-symbols-outlined text-base">refresh</span>
-                <span>Muat Ulang Halaman</span>
-            </button>
-            <a href="{{ route('landing') }}" class="w-full sm:w-auto px-6 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl transition flex items-center justify-center space-x-2">
-                <span class="material-symbols-outlined text-base">home</span>
-                <span>Kembali ke Beranda</span>
-            </a>
+        <div class="flex flex-col sm:flex-row justify-center gap-3 pt-2">
+            <a href="{{ url()->current() }}" class="btn-primary">Muat Ulang Halaman</a>
+            <a href="{{ route('landing') }}" class="btn-secondary">Kembali ke Beranda</a>
         </div>
     </div>
 </div>
 @endsection
-

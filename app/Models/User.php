@@ -20,6 +20,11 @@ class User extends Authenticatable
         'bio',
         'avatar_url',
         'target_career_id',
+        'reviewer_visibility',
+        'ai_consent',
+        'public_portfolio_enabled',
+        'public_portfolio_slug',
+        'portfolio_links',
     ];
 
     protected $hidden = [
@@ -31,6 +36,10 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'reviewer_visibility' => 'boolean',
+            'ai_consent' => 'boolean',
+            'public_portfolio_enabled' => 'boolean',
+            'portfolio_links' => 'array',
         ];
     }
 

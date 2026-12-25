@@ -17,7 +17,16 @@ class Feedback extends Model
         'evidence_id',
         'competency_id',
         'body',
+        'decision_status',
+        'read_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'read_at' => 'datetime',
+        ];
+    }
 
     public function reviewer()
     {

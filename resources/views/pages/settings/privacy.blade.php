@@ -1,94 +1,66 @@
 @extends('layouts.app')
 
-@section('title', 'Pengaturan Privasi & Data - ICL ITATS')
+@section('title', 'Privasi & Izin Data AI - ICL ITATS')
 
 @section('content')
-<div class="max-w-4xl mx-auto space-y-8 animate-fade-in-up">
+<div class="max-w-4xl space-y-6">
+    <x-ui.page-header
+        context="Kontrol Data Pribadi"
+        title="Privasi Data & Persetujuan AI"
+        subtitle="Atur visibilitas portofolio Anda bagi dosen reviewer, persetujuan konteks anonim AI, dan tautan portofolio publik."
+    />
 
-    <!-- Header Section -->
-    <div class="relative overflow-hidden bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white p-6 sm:p-8 rounded-3xl shadow-lg border border-blue-700/30">
-        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="relative z-10 space-y-2">
-            <div class="flex items-center space-x-2.5">
-                <span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-500/30 text-blue-200 border border-blue-400/30">
-                    Pengaturan Pengguna
-                </span>
-                <span class="text-xs text-blue-200">Privasi & Kontrol Data</span>
+    <div class="flex flex-wrap items-center gap-2 border-b border-[var(--border-subtle)] pb-3">
+        <a href="{{ route('profile.show') }}" class="px-3.5 py-2 min-h-11 inline-flex items-center rounded-lg text-xs font-semibold surface-card text-slate-700 dark:text-slate-300 hover:bg-[var(--bg-elevated)]">Biodata Profil</a>
+        <a href="{{ route('settings.account') }}" class="px-3.5 py-2 min-h-11 inline-flex items-center rounded-lg text-xs font-semibold surface-card text-slate-700 dark:text-slate-300 hover:bg-[var(--bg-elevated)]">Akun & Kata Sandi</a>
+        <a href="{{ route('settings.privacy') }}" class="px-3.5 py-2 min-h-11 inline-flex items-center rounded-lg text-xs font-semibold bg-blue-700 text-white dark:bg-blue-400 dark:text-slate-950">Privasi & Izin AI</a>
+    </div>
+
+    <form action="{{ route('settings.privacy.update') }}" method="POST" data-prevent-double-submit class="surface-card p-6 sm:p-8 space-y-5">
+        @csrf
+        @method('PUT')
+
+        <label for="reviewer_visibility" class="p-4 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] flex items-start justify-between gap-4">
+            <div class="space-y-1">
+                <strong class="text-sm font-bold text-slate-900 dark:text-slate-50 block">Visibilitas Portofolio ke Dosen Reviewer</strong>
+                <span class="text-xs text-slate-600 dark:text-slate-400 block leading-relaxed">Izinkan dosen reviewer meninjau bukti kemampuan dan riwayat progres kompetensi Anda.</span>
             </div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Privasi Data & Persetujuan AI 🛡️</h1>
-            <p class="text-xs sm:text-sm text-blue-100 max-w-2xl leading-relaxed">
-                Kelola hak akses visibilitas portofolio bukti, izin evaluasi dosen reviewer, dan persetujuan transmisi konteks anonim AI.
-            </p>
-        </div>
-    </div>
+            <input id="reviewer_visibility" type="checkbox" name="reviewer_visibility" value="1" {{ $user->reviewer_visibility ? 'checked' : '' }} class="mt-1 w-5 h-5 rounded border-slate-400 text-blue-700 shrink-0"/>
+        </label>
 
-    <!-- Navigation Sub-tabs -->
-    <div class="flex items-center space-x-3 border-b border-line dark:border-slate-800 pb-2">
-        <a href="{{ route('settings.account') }}" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold rounded-xl transition">
-            Akun & Kata Sandi
-        </a>
-        <a href="{{ route('settings.privacy') }}" class="px-4 py-2 bg-blue text-white text-xs font-bold rounded-xl shadow-xs">
-            Privasi & Izin Data AI
-        </a>
-        <a href="{{ route('profile.show') }}" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold rounded-xl transition">
-            Biodata Profil
-        </a>
-    </div>
-
-    <!-- Privacy Controls Card -->
-    <div class="bg-surface dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-line dark:border-slate-800 shadow-sm space-y-6">
-        <div class="border-b border-line dark:border-slate-800 pb-4">
-            <h3 class="text-lg font-extrabold text-ink dark:text-white tracking-tight">Opsi Visibilitas & Izin Akses</h3>
-            <p class="text-xs text-muted dark:text-slate-400 mt-0.5">Tentukan bagaimana data dan artefak Anda dapat diakses oleh pihak kampus.</p>
-        </div>
-
-        <div class="space-y-4">
-            <!-- Reviewer Visibility -->
-            <label class="p-4 bg-canvas dark:bg-slate-800/60 rounded-2xl border border-line dark:border-slate-700/80 flex items-start justify-between gap-4 cursor-pointer hover:bg-slate-100/80 dark:hover:bg-slate-800 transition">
-                <div class="space-y-1">
-                    <strong class="text-sm font-bold text-ink dark:text-white block">Visibilitas Portofolio kepada Dosen Reviewer</strong>
-                    <p class="text-xs text-muted dark:text-slate-400 leading-relaxed">
-                        Izinkan tim dosen penilai untuk meninjau artefak kode GitHub, dokumen sertifikat, dan detail pengajuan bukti Anda untuk keperluan penilaian akreditasi.
-                    </p>
+        <label for="ai_consent" class="p-4 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] flex items-start justify-between gap-4">
+            <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                    <strong class="text-sm font-bold text-slate-900 dark:text-slate-50">Transmisi Konteks Anonim ke Layanan AI</strong>
+                    <x-ui.status-badge status="ai" label="Opsional" />
                 </div>
-                <input type="checkbox" checked class="h-5 w-5 rounded border-line text-blue focus:ring-blue mt-0.5">
-            </label>
+                <span class="text-xs text-slate-600 dark:text-slate-400 block leading-relaxed">Jika diaktifkan, sistem hanya mengirim nama karier, kompetensi, dan selisih skor tanpa nama/email pribadi. Jika dimatikan, sistem memakai fallback deterministik lokal.</span>
+            </div>
+            <input id="ai_consent" type="checkbox" name="ai_consent" value="1" {{ $user->ai_consent ? 'checked' : '' }} class="mt-1 w-5 h-5 rounded border-slate-400 text-blue-700 shrink-0"/>
+        </label>
 
-            <!-- AI Context Consent -->
-            <label class="p-4 bg-canvas dark:bg-slate-800/60 rounded-2xl border border-line dark:border-slate-700/80 flex items-start justify-between gap-4 cursor-pointer hover:bg-slate-100/80 dark:hover:bg-slate-800 transition">
-                <div class="space-y-1">
-                    <div class="flex items-center space-x-2">
-                        <strong class="text-sm font-bold text-ink dark:text-white block">Transmisi Konteks Anonim ke AI Recommendation Engine</strong>
-                        <span class="px-2.5 py-0.5 bg-violet/10 text-violet dark:bg-violet/20 dark:text-violet-300 text-[10px] font-extrabold rounded-md border border-violet/20">
-                            Fitur AI
-                        </span>
-                    </div>
-                    <p class="text-xs text-muted dark:text-slate-400 leading-relaxed">
-                        Kirim data agregat selisih *skill gap* (tanpa menyertakan nama/NPM/email pribadi) untuk menghasilkan rekomendasi tugas dan aktivitas pengembangan mandiri secara otomatis.
-                    </p>
+        <label for="public_portfolio_enabled" class="p-4 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] flex items-start justify-between gap-4">
+            <div class="space-y-1">
+                <strong class="text-sm font-bold text-slate-900 dark:text-slate-50 block">Aktifkan Tautan Portofolio Publik (Hanya Bukti Terverifikasi)</strong>
+                <span class="text-xs text-slate-600 dark:text-slate-400 block leading-relaxed">Bagikan ringkasan kompetensi dan bukti terverifikasi Anda melalui tautan baca-saja.</span>
+            </div>
+            <input id="public_portfolio_enabled" type="checkbox" name="public_portfolio_enabled" value="1" {{ $user->public_portfolio_enabled ? 'checked' : '' }} class="mt-1 w-5 h-5 rounded border-slate-400 text-blue-700 shrink-0"/>
+        </label>
+
+        @if($user->public_portfolio_enabled && $user->public_portfolio_slug)
+            <div class="p-4 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 space-y-2">
+                <label for="public-portfolio-url" class="block text-xs font-semibold text-teal-900 dark:text-teal-200">Tautan Portofolio Publik Aktif</label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="public-portfolio-url" type="text" readonly value="{{ route('portfolio.public', $user->public_portfolio_slug) }}" class="form-input num-tabular text-xs"/>
+                    <button type="button" data-copy-target="public-portfolio-url" class="btn-secondary text-xs shrink-0">Salin Tautan</button>
+                    <a href="{{ route('portfolio.public', $user->public_portfolio_slug) }}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs shrink-0">Buka</a>
                 </div>
-                <input type="checkbox" checked class="h-5 w-5 rounded border-line text-blue focus:ring-blue mt-0.5">
-            </label>
+            </div>
+        @endif
 
-            <!-- Public Portfolio Sharing -->
-            <label class="p-4 bg-canvas dark:bg-slate-800/60 rounded-2xl border border-line dark:border-slate-700/80 flex items-start justify-between gap-4 cursor-pointer hover:bg-slate-100/80 dark:hover:bg-slate-800 transition">
-                <div class="space-y-1">
-                    <strong class="text-sm font-bold text-ink dark:text-white block">Tautan Portofolio Publik (Public Career Resume)</strong>
-                    <p class="text-xs text-muted dark:text-slate-400 leading-relaxed">
-                        Izinkan pembuatan tautan publik terverifikasi yang dapat Anda cantumkan pada CV atau profil LinkedIn untuk industri perekrut.
-                    </p>
-                </div>
-                <input type="checkbox" class="h-5 w-5 rounded border-line text-blue focus:ring-blue mt-0.5">
-            </label>
+        <div class="pt-3 border-t border-[var(--border-subtle)] flex justify-end">
+            <button type="submit" class="btn-primary">Simpan Preferensi Privasi</button>
         </div>
-
-        <div class="flex items-center justify-end pt-3 border-t border-line dark:border-slate-800">
-            <button type="button" class="px-7 py-3 bg-blue hover:opacity-90 text-white font-bold text-xs rounded-xl shadow-md transition hover-lift flex items-center space-x-2">
-                <span class="material-symbols-outlined text-base">check</span>
-                <span>Simpan Preferensi Privasi</span>
-            </button>
-        </div>
-    </div>
-
+    </form>
 </div>
 @endsection

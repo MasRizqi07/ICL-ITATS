@@ -3,130 +3,115 @@
 @section('title', 'Manajemen Data Karier - Admin ICL ITATS')
 
 @section('content')
-<div class="space-y-8 animate-fade-in-up">
-
-    <!-- Admin Header Banner -->
-    <div class="relative overflow-hidden bg-gradient-to-r from-purple-950 via-purple-900 to-slate-900 text-white p-6 sm:p-8 rounded-3xl shadow-lg border border-purple-800/40">
-        <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-purple-500/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div>
-                <div class="flex items-center space-x-3">
-                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Manajemen Profil Karier Industri 💼</h1>
-                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-500/30 text-purple-200 border border-purple-400/30">
-                        Admin Portal
-                    </span>
-                </div>
-                <p class="text-xs sm:text-sm text-purple-200 mt-2 max-w-xl leading-relaxed">
-                    Kelola standar profil karier, versi kurikulum, dan pemetaan standar kompetensi institusi ITATS.
-                </p>
-            </div>
-
-            <button onclick="document.getElementById('add-career-modal').classList.remove('hidden')" class="px-5 py-2.5 bg-white text-purple-950 hover:bg-purple-50 text-xs font-extrabold rounded-xl shadow-md transition hover-lift flex items-center space-x-2 shrink-0">
-                <span class="material-symbols-outlined text-base">add</span>
+<div class="space-y-6">
+    <x-ui.page-header
+        context="Kurikulum & Standar Profesi"
+        title="Manajemen Profil Karier"
+        subtitle="Tambah, sunting, publikasikan, arsipkan, dan petakan standar kompetensi untuk setiap profil karier."
+    >
+        <x-slot:actions>
+            <button type="button" data-modal-open="add-career-modal" class="btn-primary">
+                <x-ui.icon name="plus" class="w-4 h-4" />
                 <span>Tambah Karier Baru</span>
             </button>
+        </x-slot:actions>
+    </x-ui.page-header>
+
+    @if($errors->any())
+        <div role="alert" class="p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-900 dark:text-red-200 text-sm">
+            {{ $errors->first() }}
         </div>
-    </div>
+    @endif
 
-    <!-- Careers List Table Card -->
-    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-line dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
-            <div>
-                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">Daftar Standar Profil Karier</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Daftar jalur profesi industri yang dapat dipilih oleh mahasiswa.</p>
-            </div>
-            <span class="text-xs font-bold text-slate-400">Total: {{ count($careers) }} Karier</span>
-        </div>
+    <div class="space-y-4">
+        @foreach($careers as $career)
+            <article class="surface-card p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                    <div class="space-y-1.5 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <x-ui.status-badge :status="$career->status" />
+                            <span class="num-tabular text-xs font-semibold text-slate-600 dark:text-slate-400">v{{ $career->version }}.0 | {{ $career->slug }}</span>
+                        </div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50">{{ $career->name }}</h2>
+                        <p class="text-sm text-slate-600 dark:text-slate-300">{{ $career->description }}</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-400">
+                            <strong class="num-tabular text-slate-900 dark:text-slate-100">{{ $career->competencies_count }}</strong> kompetensi terpetakan |
+                            <strong class="num-tabular text-slate-900 dark:text-slate-100">{{ $career->assessments_count }}</strong> instrumen asesmen
+                        </p>
+                    </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 uppercase font-bold border-b border-slate-200 dark:border-slate-800">
-                    <tr>
-                        <th class="py-3.5 px-4">Nama Karier</th>
-                        <th class="py-3.5 px-4">Slug URL</th>
-                        <th class="py-3.5 px-4">Jumlah Kompetensi</th>
-                        <th class="py-3.5 px-4">Versi</th>
-                        <th class="py-3.5 px-4">Status</th>
-                        <th class="py-3.5 px-4">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                    @foreach($careers as $career)
-                        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
-                            <td class="py-4 px-4 font-bold text-slate-900 dark:text-white">
-                                {{ $career->name }}
-                            </td>
-                            <td class="py-4 px-4 font-mono text-slate-500">
-                                {{ $career->slug }}
-                            </td>
-                            <td class="py-4 px-4 font-bold text-blue-600 dark:text-blue-400">
-                                {{ $career->competencies_count }} Standar
-                            </td>
-                            <td class="py-4 px-4 font-semibold text-slate-700 dark:text-slate-300">
-                                v{{ $career->version }}.0
-                            </td>
-                            <td class="py-4 px-4">
-                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">
-                                    {{ strtoupper($career->status) }}
-                                </span>
-                            </td>
-                            <td class="py-4 px-4">
-                                <a href="{{ route('careers.show', $career->slug) }}" class="text-purple-600 dark:text-purple-400 hover:underline font-bold text-xs">
-                                    Detail & Peta
-                                </a>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <a href="{{ route('admin.careers.mappings', $career->id) }}" class="btn-secondary text-xs min-h-10">Pemetaan Kompetensi</a>
+                        <a href="{{ route('admin.careers.assessments', $career->id) }}" class="btn-secondary text-xs min-h-10">Butir Asesmen</a>
+                    </div>
+                </div>
 
-</div>
-
-<!-- Modal Dialog Add Career -->
-<div id="add-career-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-5 border border-line dark:border-slate-800 shadow-2xl animate-fade-in-up">
-        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <h3 class="font-extrabold text-slate-900 dark:text-white text-base">Tambah Profil Karier Baru</h3>
-            <button onclick="document.getElementById('add-career-modal').classList.add('hidden')" class="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-                <span class="material-symbols-outlined text-xl">close</span>
-            </button>
-        </div>
-
-        <form action="{{ route('admin.careers.store') }}" method="POST" class="space-y-4">
-            @csrf
-            
-            <div class="space-y-1.5">
-                <label for="career-name" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Nama Karier <span class="text-red-500">*</span></label>
-                <input type="text" id="career-name" name="name" required placeholder="Contoh: Cloud Solutions Architect"
-                    class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-600 focus:border-purple-600 outline-none transition">
-            </div>
-
-            <div class="space-y-1.5">
-                <label for="career-status" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Status Publikasi</label>
-                <select id="career-status" name="status"
-                    class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-600 focus:border-purple-600 outline-none transition">
-                    <option value="published">Published</option>
-                    <option value="draft">Draft</option>
-                </select>
-            </div>
-
-            <div class="space-y-1.5">
-                <label for="career-desc" class="block text-xs font-bold text-slate-700 dark:text-slate-300">Deskripsi Standar Industri <span class="text-red-500">*</span></label>
-                <textarea id="career-desc" name="description" rows="3" required placeholder="Deskripsi mengenai peran, tanggung jawab, dan standar kualifikasi industri..."
-                    class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-600 focus:border-purple-600 outline-none transition"></textarea>
-            </div>
-
-            <div class="flex items-center justify-end space-x-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-                <button type="button" onclick="document.getElementById('add-career-modal').classList.add('hidden')" class="px-5 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition">
-                    Batal
-                </button>
-                <button type="submit" class="px-6 py-2.5 text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 rounded-xl shadow-md transition hover-lift">
-                    Simpan Karier
-                </button>
-            </div>
-        </form>
+                <details class="pt-3 border-t border-[var(--border-subtle)] text-xs">
+                    <summary class="font-semibold text-blue-700 dark:text-blue-400 hover:underline py-1">Sunting profil karier, status publikasi, atau naikkan versi</summary>
+                    <form action="{{ route('admin.careers.update', $career->id) }}" method="POST" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)]">
+                        @csrf
+                        @method('PUT')
+                        <div class="space-y-1">
+                            <label for="edit-name-{{ $career->id }}" class="block font-semibold text-slate-800 dark:text-slate-200">Nama Karier</label>
+                            <input id="edit-name-{{ $career->id }}" type="text" name="name" required value="{{ $career->name }}" class="form-input text-xs"/>
+                        </div>
+                        <div class="space-y-1">
+                            <label for="edit-status-{{ $career->id }}" class="block font-semibold text-slate-800 dark:text-slate-200">Status Publikasi</label>
+                            <select id="edit-status-{{ $career->id }}" name="status" class="form-input text-xs">
+                                <option value="published" {{ $career->status === 'published' ? 'selected' : '' }}>Published (Dapat dipilih mahasiswa)</option>
+                                <option value="draft" {{ $career->status === 'draft' ? 'selected' : '' }}>Draft (Tersembunyi dari mahasiswa)</option>
+                                <option value="archived" {{ $career->status === 'archived' ? 'selected' : '' }}>Archived</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2 space-y-1">
+                            <label for="edit-desc-{{ $career->id }}" class="block font-semibold text-slate-800 dark:text-slate-200">Deskripsi</label>
+                            <textarea id="edit-desc-{{ $career->id }}" name="description" rows="2" required class="form-input text-xs">{{ $career->description }}</textarea>
+                        </div>
+                        <div class="sm:col-span-2 space-y-1">
+                            <label for="edit-notes-{{ $career->id }}" class="block font-semibold text-slate-800 dark:text-slate-200">Catatan Sumber Kurikulum</label>
+                            <input id="edit-notes-{{ $career->id }}" type="text" name="source_notes" value="{{ $career->source_notes }}" class="form-input text-xs"/>
+                        </div>
+                        <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-3">
+                            <label class="inline-flex items-center gap-2 text-slate-700 dark:text-slate-300">
+                                <input type="checkbox" name="bump_version" value="1" class="w-4 h-4 rounded border-slate-400 text-blue-700"/>
+                                <span>Naikkan versi kurikulum ke v{{ $career->version + 1 }}.0</span>
+                            </label>
+                            <button type="submit" class="btn-primary text-xs min-h-10">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </details>
+            </article>
+        @endforeach
     </div>
 </div>
+
+<x-ui.modal id="add-career-modal" title="Tambah Profil Karier Baru">
+    <form action="{{ route('admin.careers.store') }}" method="POST" data-prevent-double-submit class="space-y-4">
+        @csrf
+        <div class="space-y-1.5">
+            <label for="career-name" class="block text-sm font-semibold text-slate-800 dark:text-slate-200">Nama Karier</label>
+            <input type="text" id="career-name" name="name" required placeholder="Contoh: Cloud Solutions Architect" class="form-input"/>
+        </div>
+        <div class="space-y-1.5">
+            <label for="career-status" class="block text-sm font-semibold text-slate-800 dark:text-slate-200">Status Publikasi</label>
+            <select id="career-status" name="status" class="form-input">
+                <option value="published">Published</option>
+                <option value="draft">Draft</option>
+                <option value="archived">Archived</option>
+            </select>
+        </div>
+        <div class="space-y-1.5">
+            <label for="career-desc" class="block text-sm font-semibold text-slate-800 dark:text-slate-200">Deskripsi Standar Profesi</label>
+            <textarea id="career-desc" name="description" rows="3" required placeholder="Jelaskan tanggung jawab dan ruang lingkup profesi ini..." class="form-input min-h-[96px]"></textarea>
+        </div>
+        <div class="space-y-1.5">
+            <label for="career-source" class="block text-sm font-semibold text-slate-800 dark:text-slate-200">Catatan Sumber Referensi</label>
+            <input type="text" id="career-source" name="source_notes" placeholder="Contoh: SKKNI / Standar Kurikulum Prodi 2026" class="form-input"/>
+        </div>
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
+            <button type="button" data-modal-close class="btn-secondary">Batal</button>
+            <button type="submit" class="btn-primary">Simpan Karier</button>
+        </div>
+    </form>
+</x-ui.modal>
 @endsection
