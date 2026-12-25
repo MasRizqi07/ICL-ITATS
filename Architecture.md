@@ -1,173 +1,144 @@
-# ICL ITATS Architecture
+# ICL ITATS System Architecture
 
 ## 1. Architecture Context
 
-ICL ITATS is an MVP web application for a small student team, an initial population below 1,000 users, and a short competition timeline. It has meaningful rules around competency scoring, evidence, and reassessment but no proven need for independent service scaling or real-time collaboration.
+ICL ITATS dibangun sebagai **Modular Monolith** menggunakan PHP 8.3+ dan Laravel 13 untuk populasi awal di bawah 1.000 pengguna kampus serta kebutuhan demonstrasi yang andal. Arsitektur ini menyeimbangkan disiplin batas domain, keandalan transaksi relasional, dan kemudahan deployment pada satu layanan web + satu basis data PostgreSQL.
 
-## 2. Architectural Decision
-
-Use a modular monolith:
-
-- PHP and Laravel application;
-- PostgreSQL system of record;
-- server-rendered or lightweight web UI;
-- synchronous HTTP for core workflows;
-- isolated AI adapter for optional assistance;
-- background jobs only for slow AI or file tasks.
-
-Microservices, event sourcing, and CQRS are deferred until actual needs justify them.
-
-## 3. System Context
+## 2. High-Level System Context
 
 ```mermaid
-flowchart LR
-  Student[Student] --> Web[ICL Web Application]
-  Reviewer[Career Reviewer] --> Web
-  Admin[Administrator] --> Web
-  Web --> DB[(PostgreSQL)]
-  Web --> AI[AI Provider via Adapter]
-  Web --> Storage[Evidence Storage]
+flowchart TB
+  subgraph Clients["Browser Clients (Desktop 1440px & Mobile 375px)"]
+    Student["Mahasiswa"]
+    Reviewer["Dosen Reviewer"]
+    Admin["Administrator"]
+    Public["Pengunjung / Portofolio Publik"]
+  end
+
+  subgraph App["ICL ITATS Laravel 13 Modular Monolith"]
+    HTTP["Routes, Middleware (Auth, Role, Throttle), FormRequests"]
+    Policies["Authorization Policies (Career, Evidence, Activity, AI)"]
+    Services["Domain Services (CareerContext, Scoring v1.1, Reassessment, AiSupport)"]
+    Projections["CQRS-Lite Projectors (Readiness, Snapshot Diff, Institution Analytics)"]
+    Views["Blade SSR + UI Component Kit + Tailwind CSS v4 (Light & Obsidian)"]
+  end
+
+  subgraph Infra["Persistence & Optional External Adapters"]
+    DB[("PostgreSQL / SQLite")]
+    PrivateStorage["Private Local Disk (storage/app/private/evidence)"]
+    Gemini["Optional Gemini API via AiProviderInterface"]
+  end
+
+  Clients --> HTTP --> Policies --> Services
+  Services --> DB
+  Services --> PrivateStorage
+  Services --> Gemini
+  Services --> Projections --> DB
+  HTTP --> Views --> Clients
 ```
 
-## 4. Module Boundaries
+## 3. Repository & Module Structure
 
 ```text
 app/
+  Console/Commands/
+    RebuildProjectionsCommand.php       # php artisan icl:rebuild-projections
   Http/
-    Controllers/
-    Middleware/
-    Requests/
-  Models/
+    Controllers/                        # Thin HTTP coordinators per bounded workflow
+    Middleware/EnsureUserHasRole.php    # Strict server-side role guard
+    Requests/                           # Input validation & authorization FormRequests
+  Models/                               # Eloquent UUID models (Core + Projections)
+  Policies/                             # Career, Evidence, DevelopmentActivity, AiGeneration
+  Projections/                          # Synchronous read-model projectors
+    StudentReadinessProjector.php
+    ReassessmentDiffProjector.php
+    InstitutionAnalyticsProjector.php
   Services/
-  Traits/
-  Jobs/
+    CareerContextService.php            # Single authoritative career context resolver
+    ScoringService.php                  # Weighted Rule v1.1 deterministic engine
+    ReassessmentService.php             # Atomic append-only snapshot coordinator
+    AiSupportService.php                # 5-stage AI pipeline + accept/edit/reject
+    Ai/
+      AiProviderInterface.php
+      GeminiAiProvider.php
+      DeterministicFallbackProvider.php
+  Traits/ResolvesCareer.php             # Thin delegate to CareerContextService
+resources/
+  css/app.css                           # Evolved Light + Obsidian tokens & @layer components
+  js/app.js                             # Single UX controller (theme, drawers, modals, FAQ)
+  views/components/ui/                  # Reusable Blade UI kit (icon, badge, bar, modal, etc.)
 ```
 
-- Identity: authentication, roles, profile, authorization.
-- Career: career profiles, publication state, versions, metadata.
-- Competency: competencies, mappings, required levels, priorities, evidence examples.
-- Assessment: definitions, items, attempts, answers, result snapshots.
-- Evidence: metadata, file/link references, status, reviewer notes.
-- GapAnalysis: scoring rules, current level, gap, priority, explanation.
-- DevelopmentPlan: activities, goals, expected evidence, deadlines, reflection.
-- Reassessment: immutable snapshots, comparisons, deltas, recalculation triggers.
-- Review: evidence review, comments, feedback.
-- AiSupport: provider adapter, prompts, output validation, audit metadata, fallback.
-
-## 5. Runtime Flow
+## 4. Core Runtime Sequence (Evidence Review -> Snapshot -> Projection)
 
 ```mermaid
 sequenceDiagram
-  participant U as Student
+  participant S as Student
+  participant R as Reviewer
   participant A as Laravel App
-  participant C as Competency Engine
+  participant Sc as ScoringService v1.1
+  participant P as Read-Model Projectors
   participant D as PostgreSQL
-  participant X as AI Adapter
-  U->>A: Select career and submit evidence
-  A->>D: Save evidence and assessment
-  A->>C: Calculate competency profile
-  C->>D: Save score snapshot and gap
-  A-->>U: Show explainable skill gap
-  U->>A: Request development suggestions
-  A->>X: Send minimized context
-  X-->>A: Return draft suggestions
-  A-->>U: Show AI output for review
-  U->>A: Add new evidence
-  A->>C: Reassess
-  C->>D: Save immutable snapshot
-  A-->>U: Show progress comparison
+
+  S->>A: POST /evidence (URL / private file)
+  A->>D: Save evidence (pending) + pivot competencies
+  A->>Sc: Calculate gap (provisional +0.5 * relevance, cap +1.0)
+  A->>P: Create snapshot & update readiness projection
+  R->>A: POST /reviewer/evidence/{id} (verified + note)
+  A->>D: Begin DB::transaction
+  A->>D: Update evidence (verified) & insert feedback
+  A->>Sc: Recalculate gap (verified +1.0 * relevance, cap +2.0)
+  A->>D: Insert append-only reassessment + competency_snapshots
+  A->>P: Update diff, student readiness & institution projections
+  A->>D: Commit transaction
+  A-->>R: Redirect with confirmation
 ```
 
-## 6. Application Conventions
+## 5. Scoring Engine & Read-Model Projections
 
-- Controllers coordinate HTTP concerns only.
-- Form Requests validate input.
-- Policies enforce authorization.
-- Services contain multi-step domain operations.
-- Models represent persistence and relationships.
-- Scoring logic lives in a dedicated versioned service.
-- Snapshot writes use transactions.
-- AI calls are optional and never block core scoring.
-- User-visible errors are safe and actionable; raw exceptions are logged only.
+### 5.1 Deterministic Weighted Scoring (`ScoringService::RULE_VERSION = 'v1.1'`)
+- **Verified Bonus:** `+1.0 * relevance` per bukti `verified`, maksimal `+2.0` per kompetensi.
+- **Provisional Bonus:** `+0.5 * relevance` per bukti `pending`, maksimal `+1.0` per kompetensi.
+- **Level Akhir:** `current_level = min(5.0, assessment_score + verified_bonus + provisional_bonus)`.
+- **Indeks Kesiapan Berbobot:** `sum(min(1.0, current / required) * weight) / sum(weight) * 100`.
+- **Urutan Prioritas:** Gap terbuka diutamakan, lalu tingkat prioritas (`high > medium > low`), lalu `gap * weight` terbesar.
 
-## 7. Web Boundary
+### 5.2 Pragmatic CQRS-Lite Read Models
+Tanpa kompleksitas Event Sourcing penuh, sistem memelihara 3 tabel proyeksi sinkron yang diperbarui secara transaksional setiap kali ada mutasi domain:
+1. `student_readiness_projections`: Mempercepat render Dashboard Mahasiswa (*Next Best Action*, indeks kesiapan, ringkasan bukti, delta terbaru).
+2. `reassessment_diff_projections`: Menyimpan delta level dan gap antar snapshot (`previous_reassessment_id -> reassessment_id`) untuk tabel Before/After dan grafik SVG.
+3. `institution_analytics_projections`: Mengagregasi kesiapan rata-rata dan kompetensi *bottleneck* per program studi dan karier untuk `/admin/analytics`.
 
-The MVP may use Laravel web routes and server-rendered views. JSON endpoints are added only when interactive screens need them.
+Seluruh read-model dapat dibangun ulang kapan saja secara idempoten dengan `php artisan icl:rebuild-projections`.
+
+## 6. Staged AI Supporting Pipeline (`AiSupportService`)
 
 ```text
-/login
-/dashboard
-/profile
-/careers
-/competencies
-/assessment
-/evidence
-/skill-gaps
-/development-plans
-/reassessments
-/review
-/admin
+1. Acquire (minimized anonymous context; check user.ai_consent)
+2. Prepare (versioned structured JSON prompt template)
+3. Process (GeminiAiProvider with 15s timeout & 15m cache, or DeterministicFallbackProvider)
+4. Parse   (strict JSON validation; auto-fallback on HTTP/parse error)
+5. Render  (persist in ai_generations with human review: Accept / Edit / Reject)
 ```
 
-Every mutation requires CSRF protection, validation, authorization, and an audit-friendly response.
+- Pengujian otomatis (`app()->runningUnitTests()`) secara default mengikat `DeterministicFallbackProvider` dan menguji `GeminiAiProvider` melalui `Http::fake()`, sehingga suite test tidak pernah bergantung pada jaringan eksternal.
+- Data identitas pribadi (nama, email, bio) tidak pernah dimasukkan ke payload prompt.
 
-## 8. Security Architecture
+## 7. Security Architecture
 
-- Hash passwords using Laravel's supported hashing.
-- Enforce authorization on the server for every private resource.
-- Store file references safely; do not expose private storage paths.
-- Validate file type, size, and ownership.
-- Escape rendered user content.
-- Rate-limit login and AI endpoints.
-- Keep provider keys in environment configuration.
-- Minimize data sent to AI providers.
-- Log security events without secrets or raw sensitive content.
+- **Authentication & Sessions:** Password di-hash via Bcrypt (`BCRYPT_ROUNDS=12`), regenerasi sesi saat login/ganti sandi, invalidasi sesi saat logout.
+- **Authorization & IDOR Protection:** Middleware `role:student|reviewer|admin` + 4 Laravel Policies (`CareerPolicy`, `EvidencePolicy`, `DevelopmentActivityPolicy`, `AiGenerationPolicy`) memverifikasi kepemilikan sumber daya pada setiap mutasi, unduhan berkas privat, review bukti, dan review saran AI.
+- **Rate Limiting:** Login (`10/min`), tiket dukungan (`10/min`), dan saran AI (`30/min`).
+- **File & URL Safety:** Validasi MIME (`pdf,jpg,jpeg,png,zip`), ukuran maksimal `10MB`, penyimpanan di disk privat `local`, pembersihan file otomatis jika transaksi DB gagal, dan validasi URL ketat `url:http,https`.
+- **Demo Environment Guard:** Rute `/login/quick/{role}` menolak akses (`403`) di environment `production` ketika `APP_DEBUG=false`.
 
-## 9. Architecture Decision Records
+## 8. Architecture Decision Records (ADR)
 
-### ADR-001: Modular Monolith
-
-- Status: Accepted.
-- Context: Small team, MVP timeline, cohesive product flow, and no proven independent scaling need.
-- Decision: Use one Laravel application with explicit domain modules.
-- Trade-off: Less independent scaling, but much lower deployment and coordination complexity.
-- Revisit trigger: Independent scaling needs, team growth, or a proven production boundary.
-
-### ADR-002: PostgreSQL System of Record
-
-- Status: Accepted.
-- Context: Relational entities, snapshot history, permissions, and explainable joins are central.
-- Decision: Use PostgreSQL.
-- Trade-off: Requires relational modeling, but gives strong integrity and queryability.
-
-### ADR-003: Server-Authoritative Scoring
-
-- Status: Accepted.
-- Context: Score and gap outputs must be consistent and explainable.
-- Decision: Calculate scores on the server and persist the rule version with every snapshot.
-- Trade-off: Less client-side experimentation, but reliable and auditable results.
-
-### ADR-004: AI as Adapter, Not Authority
-
-- Status: Accepted.
-- Context: AI helps with language tasks but may be inaccurate or unavailable.
-- Decision: Isolate provider calls behind an adapter; AI output is reviewable and never authoritative.
-- Trade-off: Requires fallback UI and review state, but protects the core workflow.
-
-### ADR-005: Synchronous Core Workflow
-
-- Status: Accepted.
-- Context: Core operations are request/response and do not require real-time collaboration.
-- Decision: Use synchronous operations for auth, assessment, scoring, and reassessment; use jobs only for slow optional tasks.
-- Trade-off: Future workloads may need queues, but the MVP stays easier to debug.
-
-## 10. Deployment Shape
-
-```text
-Browser -> HTTPS -> Web Server -> Laravel App -> PostgreSQL
-                                      |
-                                      +-> Private Evidence Storage
-                                      +-> Optional AI Provider
-```
-
-The demo deployment must have a stable URL, seeded demo accounts, migrations, backup instructions, and a rollback path.
+| ADR | Keputusan | Alasan & Batas |
+| :--- | :--- | :--- |
+| **ADR-001** | Modular Monolith (Laravel 13) | Tim kecil dan alur produk terpadu; menekan kompleksitas orkestrasi dan deployment. |
+| **ADR-002** | PostgreSQL System of Record (SQLite untuk test) | Kebutuhan kuat pada relasi FK, transaksi ACID, dan riwayat snapshot yang dapat diaudit. |
+| **ADR-003** | Server-Authoritative Versioned Scoring (`v1.1`) | Menjamin konsistensi deterministik dan transparansi sumber skor. |
+| **ADR-004** | AI sebagai Adapter Non-Otoritatif | Melindungi alur inti dari kegagalan/halusinasi LLM melalui fallback deterministik dan kontrol `Terima/Edit/Tolak`. |
+| **ADR-005** | Synchronous Read-Model Projections | Memberikan performa baca dashboard dan analitik cohort instan tanpa infrastruktur broker pesan tambahan. |
+| **ADR-006** | Explicit State Mutations (`POST` untuk pilih karier) | Mencegah mutasi tak sengaja melalui `GET /careers/{slug}` dan mencegah akses karier `draft`/`archived`. |
